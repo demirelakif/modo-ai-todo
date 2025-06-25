@@ -1,5 +1,6 @@
 import Header from '@/components/Header/Header';
 import LargeMainButton from '@/components/layout/Buttons/LargeMainButton';
+import TodoSummary from '@/components/Todo/TodoSummary';
 import MotivationalQuote from '@/components/Views/MotivationalQuote/MotivationalQuote';
 import { scale } from '@/utils/utils';
 import { useRouter } from 'expo-router';
@@ -18,6 +19,7 @@ export default function HomeScreen() {
       <LargeMainButton onPress={() => router.push('/detail')} iconName='plus-circle' title="Yeni Ekle" />
       </View>
       <MotivationalQuote quote="Motivational Quote"/>
+      <TodoSummary />
     </View>
   );
 

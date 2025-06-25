@@ -1,4 +1,3 @@
-import ScreenLayout from "@/components/layout/ScreenLayout";
 import { useFonts } from "expo-font";
 import { SplashScreen, Stack } from "expo-router";
 import { useEffect } from "react";
@@ -19,13 +18,11 @@ export default function RootLayout() {
     return null;
   }
   return (
-    <ScreenLayout>
       <Stack
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: "#B5D7E2" },
         }}
       />
-    </ScreenLayout>
 )
 }

@@ -9,7 +9,7 @@ import SwipeableTodoItem from "@/components/Todo/SwipeableTodoItem"
 import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants"
 import { Colors } from "@/constants/Colors"
 import { parseNaturalLanguageToTodos } from "@/services/geminiService"
-import { loadTodos, saveTodos } from "@/services/storageService"
+import { useTodoStore } from "@/stores/todoStore"
 import type { Todo } from "@/types/todo"
 import FontAwesome from "@expo/vector-icons/FontAwesome"
 import type { BottomSheetModal } from "@gorhom/bottom-sheet"
@@ -17,13 +17,15 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native"
 
 export default function TodoScreen() {
-  const [todos, setTodos] = useState<Todo[]>([])
+  const { todos, loading, initializeTodos, addTodo, addTodos, updateTodo, deleteTodo, toggleTodo, getTodosByDate } =
+    useTodoStore()
+
   const [inputText, setInputText] = useState("")
   const [manualTitle, setManualTitle] = useState("")
   const [manualDescription, setManualDescription] = useState("")
   const [manualPriority, setManualPriority] = useState<"high" | "medium" | "low">("medium")
   const [manualCategory, setManualCategory] = useState("personal")
-  const [loading, setLoading] = useState(false)
+  const [aiLoading, setAiLoading] = useState(false)
   const [filterCategory, setFilterCategory] = useState<string>("all")
   const [filterPriority, setFilterPriority] = useState<string>("all")
   const [selectedDate, setSelectedDate] = useState(new Date())
@@ -36,18 +38,8 @@ export default function TodoScreen() {
   const editBottomSheetRef = useRef<BottomSheetModal>(null)
 
   useEffect(() => {
-    loadTodosFromStorage()
-  }, [])
-
-  const loadTodosFromStorage = async () => {
-    const loadedTodos = await loadTodos()
-    setTodos(loadedTodos)
-  }
-
-  const saveTodosToStorage = async (newTodos: Todo[]) => {
-    await saveTodos(newTodos)
-    setTodos(newTodos)
-  }
+    initializeTodos()
+  }, [initializeTodos])
 
   const handleOpenAddSheet = useCallback(() => {
     addBottomSheetRef.current?.present()
@@ -89,7 +81,7 @@ export default function TodoScreen() {
       return
     }
 
-    setLoading(true)
+    setAiLoading(true)
     try {
       const parsedTodos = await parseNaturalLanguageToTodos(inputText)
 
@@ -106,15 +98,10 @@ export default function TodoScreen() {
         category: parsed.category,
         completed: false,
         createdAt: new Date(),
-        dueDate: parsed.dueDate ? new Date(parsed.dueDate) : new Date(selectedDate), // Ensure we create a new Date object
+        dueDate: parsed.dueDate ? new Date(parsed.dueDate) : new Date(selectedDate),
       }))
 
-      const sortedTodos = [...todos, ...newTodos].sort((a, b) => {
-        const priorityOrder = { high: 3, medium: 2, low: 1 }
-        return priorityOrder[b.priority] - priorityOrder[a.priority]
-      })
-
-      await saveTodosToStorage(sortedTodos)
+      await addTodos(newTodos)
       resetForm()
       handleCloseAddSheet()
 
@@ -123,7 +110,7 @@ export default function TodoScreen() {
       console.error("Todo ekleme hatası:", error)
       Alert.alert("Hata", "Todo'lar eklenirken bir hata oluştu. İnternet bağlantınızı kontrol edin.")
     } finally {
-      setLoading(false)
+      setAiLoading(false)
     }
   }
 
@@ -141,15 +128,10 @@ export default function TodoScreen() {
       category: manualCategory,
       completed: false,
       createdAt: new Date(),
-      dueDate: new Date(selectedDate), // Ensure we create a new Date object
+      dueDate: new Date(selectedDate),
     }
 
-    const sortedTodos = [...todos, newTodo].sort((a, b) => {
-      const priorityOrder = { high: 3, medium: 2, low: 1 }
-      return priorityOrder[b.priority] - priorityOrder[a.priority]
-    })
-
-    await saveTodosToStorage(sortedTodos)
+    await addTodo(newTodo)
     resetForm()
     handleCloseAddSheet()
 
@@ -164,31 +146,17 @@ export default function TodoScreen() {
     }
   }
 
-  const toggleTodo = async (id: string) => {
-    const updatedTodos = todos.map((todo) => (todo.id === id ? { ...todo, completed: !todo.completed } : todo))
-    await saveTodosToStorage(updatedTodos)
-  }
-
-  const deleteTodo = async (id: string) => {
-    const updatedTodos = todos.filter((todo) => todo.id !== id)
-    await saveTodosToStorage(updatedTodos)
-  }
-
   const handleEditTodo = async (updatedTodo: Todo) => {
-    const updatedTodos = todos.map((todo) => (todo.id === updatedTodo.id ? updatedTodo : todo))
-    await saveTodosToStorage(updatedTodos)
+    await updateTodo(updatedTodo.id, updatedTodo)
     Alert.alert("Başarılı! ✅", "Todo başarıyla güncellendi.")
   }
 
   const getFilteredTodos = () => {
-    return todos.filter((todo) => {
+    const dateTodos = getTodosByDate(selectedDate)
+    return dateTodos.filter((todo) => {
       const categoryMatch = filterCategory === "all" || todo.category === filterCategory
       const priorityMatch = filterPriority === "all" || todo.priority === filterPriority
-
-      const todoDate = todo.dueDate || todo.createdAt
-      const isSameDay = todoDate.toDateString() === selectedDate.toDateString()
-
-      return categoryMatch && priorityMatch && isSameDay
+      return categoryMatch && priorityMatch
     })
   }
 
@@ -234,7 +202,7 @@ export default function TodoScreen() {
               <FontAwesome name="calendar-o" size={64} color={Colors.textTertiary} />
               <Text style={styles.emptyText}>Bu gün için todo bulunamadı</Text>
               <Text style={styles.emptySubText}>Yeni bir todo ekleyerek başlayın!</Text>
-              <Text style={styles.swipeHint}>💡 Todo'ları kaydırarak düzenleyebilir veya silebilirsiniz</Text>
+              <Text style={styles.swipeHint}>💡 Todo&apos;ları kaydırarak düzenleyebilir veya silebilirsiniz</Text>
             </View>
           }
         />
@@ -255,7 +223,7 @@ export default function TodoScreen() {
         onPriorityChange={setManualPriority}
         category={manualCategory}
         onCategoryChange={setManualCategory}
-        loading={loading}
+        loading={aiLoading}
         onSubmit={handleSubmit}
         onClose={handleCloseAddSheet}
       />

@@ -1,5 +1,6 @@
 import { BORDER_RADIUS, FONT_SIZES, SPACING } from '@/constants/AppConstants'
 import { Colors } from '@/constants/Colors'
+import { loadTodos } from '@/services/storageService'
 import FontAwesome from '@expo/vector-icons/FontAwesome'
 import { usePathname, useRouter } from 'expo-router'
 import React from 'react'
@@ -25,6 +26,7 @@ const Header: React.FC<HeaderProps> = ({
   const handleBackPress = () => {
     if (router.canGoBack()) {
       router.back()
+      loadTodos()
     } else {
       router.push('/')
     }

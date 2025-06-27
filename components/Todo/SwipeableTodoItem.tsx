@@ -5,7 +5,7 @@ import { Colors } from "@/constants/Colors"
 import type { Todo } from "@/types/todo"
 import FontAwesome from "@expo/vector-icons/FontAwesome"
 import type React from "react"
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
 import { Alert, Animated, StyleSheet, Text, TouchableOpacity, View } from "react-native"
 import { PanGestureHandler, State } from "react-native-gesture-handler"
 
@@ -18,7 +18,12 @@ interface SwipeableTodoItemProps {
 
 const SwipeableTodoItem: React.FC<SwipeableTodoItemProps> = ({ item, onToggle, onDelete, onEdit }) => {
   const translateX = useRef(new Animated.Value(0)).current
-  const isSwipedRef = useRef(false)
+  const scale = useRef(new Animated.Value(1)).current
+
+  // Reset position whenever item changes
+  useEffect(() => {
+    resetPositionImmediate()
+  }, [item.completed, item.id])
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
@@ -33,25 +38,18 @@ const SwipeableTodoItem: React.FC<SwipeableTodoItemProps> = ({ item, onToggle, o
     }
   }
 
-  const onGestureEvent = Animated.event([{ nativeEvent: { translationX: translateX } }], { useNativeDriver: true })
+  const onGestureEvent = Animated.event([{ nativeEvent: { translationX: translateX } }], { useNativeDriver: false })
 
   const onHandlerStateChange = (event: any) => {
     if (event.nativeEvent.oldState === State.ACTIVE) {
       const { translationX } = event.nativeEvent
 
-      if (translationX < -80) {
-        // Swipe left - show actions
-        Animated.spring(translateX, {
-          toValue: -160,
-          useNativeDriver: true,
-          tension: 100,
-          friction: 8,
-        }).start()
-        isSwipedRef.current = true
-      } else if (translationX > 80) {
+      if (translationX < -100) {
+        // Swipe left - delete todo
+        handleDeleteWithConfirmation()
+      } else if (translationX > 100) {
         // Swipe right - toggle completion
-        onToggle(item.id)
-        resetPosition()
+        handleToggle()
       } else {
         // Reset to original position
         resetPosition()
@@ -59,70 +57,149 @@ const SwipeableTodoItem: React.FC<SwipeableTodoItemProps> = ({ item, onToggle, o
     }
   }
 
+  const resetPositionImmediate = () => {
+    translateX.setValue(0)
+    scale.setValue(1)
+  }
+
   const resetPosition = () => {
-    Animated.spring(translateX, {
-      toValue: 0,
-      useNativeDriver: true,
-      tension: 100,
-      friction: 8,
-    }).start(() => {
-      // Reset the swiped state after animation completes
-      isSwipedRef.current = false
+    Animated.parallel([
+      Animated.spring(translateX, {
+        toValue: 0,
+        useNativeDriver: false,
+        tension: 100,
+        friction: 8,
+      }),
+      Animated.spring(scale, {
+        toValue: 1,
+        useNativeDriver: false,
+        tension: 100,
+        friction: 8,
+      }),
+    ]).start()
+  }
+
+  const handleToggle = () => {
+    // Show completion animation
+    Animated.sequence([
+      Animated.parallel([
+        Animated.spring(scale, {
+          toValue: 1.05,
+          useNativeDriver: false,
+          tension: 200,
+          friction: 8,
+        }),
+        Animated.spring(translateX, {
+          toValue: 0,
+          useNativeDriver: false,
+          tension: 100,
+          friction: 8,
+        }),
+      ]),
+      Animated.spring(scale, {
+        toValue: 1,
+        useNativeDriver: false,
+        tension: 200,
+        friction: 8,
+      }),
+    ]).start()
+
+    // Toggle the todo
+    onToggle(item.id)
+  }
+
+  const handleDeleteWithConfirmation = () => {
+    // Show delete animation
+    Animated.parallel([
+      Animated.spring(translateX, {
+        toValue: -300,
+        useNativeDriver: false,
+        tension: 100,
+        friction: 8,
+      }),
+      Animated.spring(scale, {
+        toValue: 0.8,
+        useNativeDriver: false,
+        tension: 100,
+        friction: 8,
+      }),
+    ]).start(() => {
+      Alert.alert("Todo Sil", "Bu todo'yu silmek istediğinizden emin misiniz?", [
+        {
+          text: "İptal",
+          style: "cancel",
+          onPress: resetPosition,
+        },
+        {
+          text: "Sil",
+          style: "destructive",
+          onPress: () => {
+            onDelete(item.id)
+          },
+        },
+      ])
     })
   }
 
-  const handleDelete = () => {
-    Alert.alert("Todo Sil", "Bu todo'yu silmek istediğinizden emin misiniz?", [
-      { text: "İptal", style: "cancel", onPress: resetPosition },
-      {
-        text: "Sil",
-        style: "destructive",
-        onPress: () => {
-          onDelete(item.id)
-        },
-      },
-    ])
-  }
-
   const handleEdit = () => {
+    // Show edit animation
+    Animated.sequence([
+      Animated.spring(scale, {
+        toValue: 0.95,
+        useNativeDriver: false,
+        tension: 200,
+        friction: 8,
+      }),
+      Animated.spring(scale, {
+        toValue: 1,
+        useNativeDriver: false,
+        tension: 200,
+        friction: 8,
+      }),
+    ]).start()
+
     onEdit(item)
-    resetPosition()
   }
 
   const handleTodoPress = () => {
-    if (isSwipedRef.current) {
-      resetPosition()
-    } else {
-      onToggle(item.id)
-    }
+    handleToggle()
+  }
+
+  const handleLongPress = () => {
+    handleEdit()
   }
 
   return (
     <View style={styles.container}>
-      {/* Background Actions */}
-      <View style={styles.actionsContainer}>
-        <TouchableOpacity style={styles.editAction} onPress={handleEdit} activeOpacity={0.8}>
-          <FontAwesome name="edit" size={20} color={Colors.white} />
-          <Text style={styles.actionText}>Düzenle</Text>
-        </TouchableOpacity>
+      {/* Delete indicator (left) */}
+      <View style={styles.deleteIndicator}>
+        <FontAwesome name="trash" size={24} color={Colors.white} />
+        <Text style={styles.indicatorText}>Sil</Text>
+      </View>
 
-        <TouchableOpacity style={styles.deleteAction} onPress={handleDelete} activeOpacity={0.8}>
-          <FontAwesome name="trash" size={20} color={Colors.white} />
-          <Text style={styles.actionText}>Sil</Text>
-        </TouchableOpacity>
+      {/* Complete indicator (right) */}
+      <View style={styles.completeIndicator}>
+        <FontAwesome name="check" size={24} color={Colors.white} />
+        <Text style={styles.indicatorText}>Tamamla</Text>
       </View>
 
       {/* Main Todo Item */}
       <PanGestureHandler
         onGestureEvent={onGestureEvent}
         onHandlerStateChange={onHandlerStateChange}
-        activeOffsetX={[-15, 15]}
+        activeOffsetX={[-20, 20]}
         failOffsetY={[-20, 20]}
       >
         <Animated.View
-          style={[styles.todoItem, item.completed && styles.completedTodo, { transform: [{ translateX }] }]}
+          style={[styles.todoItem, item.completed && styles.completedTodo, { transform: [{ translateX }, { scale }] }]}
         >
-          <TouchableOpacity style={styles.todoContent} onPress={handleTodoPress} activeOpacity={0.7}>
+          <TouchableOpacity
+            style={styles.todoContent}
+            onPress={handleTodoPress}
+            onLongPress={handleLongPress}
+            delayLongPress={400}
+            activeOpacity={0.7}
+          >
             <View style={styles.todoHeader}>
               <View style={styles.todoInfo}>
                 <Text style={[styles.todoTitle, item.completed && styles.completedText]}>{item.title}</Text>
@@ -142,9 +219,9 @@ const SwipeableTodoItem: React.FC<SwipeableTodoItemProps> = ({ item, onToggle, o
             )}
           </TouchableOpacity>
 
-          {/* Swipe Indicator */}
-          <View style={styles.swipeIndicator}>
-            <FontAwesome name="arrows-h" size={12} color={Colors.textTertiary} />
+          {/* Gesture Hints */}
+          <View style={styles.gestureHints}>
+            <Text style={styles.hintText}>Basılı tut: Düzenle</Text>
           </View>
         </Animated.View>
       </PanGestureHandler>
@@ -155,33 +232,27 @@ const SwipeableTodoItem: React.FC<SwipeableTodoItemProps> = ({ item, onToggle, o
 const styles = StyleSheet.create({
   container: {
     marginBottom: SPACING.md,
+    position: "relative",
   },
-  actionsContainer: {
+  deleteIndicator: {
     position: "absolute",
-    right: 0,
+    left: SPACING.lg,
     top: 0,
     bottom: 0,
-    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     zIndex: 1,
   },
-  editAction: {
-    backgroundColor: Colors.warning,
-    width: 80,
-    height: "100%",
+  completeIndicator: {
+    position: "absolute",
+    right: SPACING.lg,
+    top: 0,
+    bottom: 0,
     alignItems: "center",
     justifyContent: "center",
+    zIndex: 1,
   },
-  deleteAction: {
-    backgroundColor: Colors.error,
-    width: 80,
-    height: "100%",
-    alignItems: "center",
-    justifyContent: "center",
-    borderTopRightRadius: BORDER_RADIUS.lg,
-    borderBottomRightRadius: BORDER_RADIUS.lg,
-  },
-  actionText: {
+  indicatorText: {
     color: Colors.white,
     fontSize: FONT_SIZES.xs,
     fontFamily: "lato-regular",
@@ -271,11 +342,17 @@ const styles = StyleSheet.create({
   checkedBox: {
     backgroundColor: Colors.primary,
   },
-  swipeIndicator: {
+  gestureHints: {
     position: "absolute",
+    bottom: SPACING.xs,
     right: SPACING.sm,
-    top: SPACING.sm,
-    opacity: 0.3,
+    opacity: 0.4,
+  },
+  hintText: {
+    fontSize: FONT_SIZES.xs,
+    fontFamily: "lato-regular",
+    color: Colors.textTertiary,
+    fontStyle: "italic",
   },
 })
 

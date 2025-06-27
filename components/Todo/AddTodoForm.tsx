@@ -1,11 +1,11 @@
 "use client"
 
 import {
-    BORDER_RADIUS,
-    FONT_SIZES,
-    SPACING,
-    TODO_CATEGORY_OPTIONS,
-    TODO_PRIORITY_OPTIONS,
+  BORDER_RADIUS,
+  FONT_SIZES,
+  SPACING,
+  TODO_CATEGORY_OPTIONS,
+  TODO_PRIORITY_OPTIONS,
 } from "@/constants/AppConstants"
 import { Colors } from "@/constants/Colors"
 import { BottomSheetTextInput } from "@gorhom/bottom-sheet"

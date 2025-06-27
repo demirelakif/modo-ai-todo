@@ -44,7 +44,7 @@ export default function HomeScreen() {
 
         {/* Today's Summary */}
         <View style={styles.section}>
-          <TodoSummaryWidget onPress={() => router.push("/todos")} />
+          <TodoSummaryWidget onPress={() => router.push("/todo")} />
         </View>
 
         {/* Motivational Quote */}

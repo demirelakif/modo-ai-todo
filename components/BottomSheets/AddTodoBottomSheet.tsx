@@ -6,22 +6,22 @@ import { Colors } from "@/constants/Colors";
 import { useKeyboardVisible } from "@/hooks/useKeyboardVisible";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import {
-    BottomSheetBackdrop,
-    BottomSheetFooter,
-    BottomSheetHandle,
-    BottomSheetModal,
-    BottomSheetScrollView,
-    BottomSheetView,
+  BottomSheetBackdrop,
+  BottomSheetFooter,
+  BottomSheetHandle,
+  BottomSheetModal,
+  BottomSheetScrollView,
+  BottomSheetView,
 } from "@gorhom/bottom-sheet";
 import { forwardRef, useMemo } from "react";
 import {
-    ActivityIndicator,
-    Keyboard,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    TouchableWithoutFeedback,
-    View,
+  ActivityIndicator,
+  Keyboard,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  TouchableWithoutFeedback,
+  View,
 } from "react-native";
 
 interface AddTodoBottomSheetProps {
@@ -68,7 +68,7 @@ const AddTodoBottomSheet = forwardRef<
   ) => {
     // Dynamic snap points based on mode
     const snapPoints = useMemo(() => {
-      return addMode === "ai" ? ["75%"] : ["65%", "90%"];
+      return addMode === "ai" ? ["75%"] : ["90%"];
     }, [addMode]);
 
     const CustomHandle = (props: any) => (
@@ -88,7 +88,7 @@ const AddTodoBottomSheet = forwardRef<
 
     const renderFooter = (props: any) =>
       isKeyboardVisible ? null : (
-        <BottomSheetFooter {...props} bottomInset={24}>
+        <BottomSheetFooter {...props} bottomInset={16}>
           <View style={styles.footerContainer}>
             <TouchableOpacity
               style={styles.cancelButton}
@@ -136,8 +136,8 @@ const AddTodoBottomSheet = forwardRef<
         keyboardBehavior="interactive"
         keyboardBlurBehavior="restore"
         android_keyboardInputMode="adjustResize"
-        enableContentPanningGesture={addMode !== "ai"}
-        enableHandlePanningGesture={addMode !== "ai"}
+        enableContentPanningGesture={false}
+        enableHandlePanningGesture={false}
         backdropComponent={(props) => (
           <BottomSheetBackdrop
             {...props}

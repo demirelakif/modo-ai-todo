@@ -12,6 +12,29 @@ export interface Goal {
   reminderTime?: string // HH:MM format
   color?: string
   category: string
+  milestones?: Milestone[]
+  totalTodos?: number
+  completedTodos?: number
+  restDays?: number[] // Days of week to rest (0=Sunday, 1=Monday, etc.)
+}
+
+export interface Milestone {
+  percentage: number
+  title: string
+  description: string
+  icon: string
+  achieved?: boolean
+  achievedAt?: Date
+}
+
+export interface Achievement {
+  id: string
+  goalId: string
+  milestonePercentage: number
+  title: string
+  description: string
+  icon: string
+  achievedAt: Date
 }
 
 export interface GoalSummary {

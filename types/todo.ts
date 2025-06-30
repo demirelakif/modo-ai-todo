@@ -7,6 +7,7 @@ export interface Todo {
   completed: boolean
   createdAt: Date
   dueDate?: Date
+  goalId?: string
 }
 
 export interface TodoSummary {

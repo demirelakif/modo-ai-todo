@@ -4,6 +4,7 @@ import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants"
 import { Colors } from "@/constants/Colors"
 import type { Goal } from "@/types/goal"
 import FontAwesome from "@expo/vector-icons/FontAwesome"
+import { useRouter } from "expo-router"
 import type React from "react"
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native"
 
@@ -15,6 +16,7 @@ interface GoalCardProps {
 }
 
 const GoalCard: React.FC<GoalCardProps> = ({ goal, onPress, onToggle, onDelete }) => {
+  const router = useRouter()
   const isOverdue = goal.dueDate && goal.dueDate < new Date() && !goal.completed
 
   const getProgressColor = () => {
@@ -47,10 +49,14 @@ const GoalCard: React.FC<GoalCardProps> = ({ goal, onPress, onToggle, onDelete }
     ])
   }
 
+  const handlePress = () => {
+    router.push(`/goal_detail/${goal.id}`)
+  }
+
   return (
     <TouchableOpacity
       style={[styles.container, goal.completed && styles.completedContainer]}
-      onPress={onPress}
+      onPress={handlePress}
       activeOpacity={0.8}
     >
       <View style={styles.header}>

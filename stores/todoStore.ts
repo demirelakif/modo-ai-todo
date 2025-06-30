@@ -2,11 +2,12 @@ import { loadTodos, saveTodos } from "@/services/storageService"
 import type { Todo } from "@/types/todo"
 import { create } from "zustand"
 import { subscribeWithSelector } from "zustand/middleware"
+import { useGoalStore } from "./goalStore"
 
 interface TodoStore {
   todos: Todo[]
   loading: boolean
-  initialized: boolean
+  initialized: false
 
   // Actions
   initializeTodos: () => Promise<void>
@@ -28,6 +29,7 @@ interface TodoStore {
     pending: number
     highPriority: number
   }
+  getTodosByGoal: (goalId: string) => Todo[]
 }
 
 export const useTodoStore = create<TodoStore>()(
@@ -78,14 +80,26 @@ export const useTodoStore = create<TodoStore>()(
 
       set({ todos: updatedTodos })
       await saveTodos(updatedTodos)
+
+      // Update goal progress if todo is linked to a goal
+      const updatedTodo = updatedTodos.find((t) => t.id === id)
+      if (updatedTodo?.goalId) {
+        updateGoalProgressFromTodos(updatedTodo.goalId, updatedTodos)
+      }
     },
 
     deleteTodo: async (id: string) => {
       const { todos } = get()
+      const todoToDelete = todos.find((t) => t.id === id)
       const filteredTodos = todos.filter((todo) => todo.id !== id)
 
       set({ todos: filteredTodos })
       await saveTodos(filteredTodos)
+
+      // Update goal progress if todo was linked to a goal
+      if (todoToDelete?.goalId) {
+        updateGoalProgressFromTodos(todoToDelete.goalId, filteredTodos)
+      }
     },
 
     toggleTodo: async (id: string) => {
@@ -94,6 +108,12 @@ export const useTodoStore = create<TodoStore>()(
 
       set({ todos: updatedTodos })
       await saveTodos(updatedTodos)
+
+      // Update goal progress if todo is linked to a goal
+      const toggledTodo = updatedTodos.find((t) => t.id === id)
+      if (toggledTodo?.goalId) {
+        updateGoalProgressFromTodos(toggledTodo.goalId, updatedTodos)
+      }
     },
 
     getTodosByDate: (date: Date) => {
@@ -130,5 +150,20 @@ export const useTodoStore = create<TodoStore>()(
 
       return { total, completed, pending, highPriority }
     },
+
+    getTodosByGoal: (goalId: string) => {
+      return get().todos.filter((todo) => todo.goalId === goalId)
+    },
   })),
 )
+
+// Helper function to update goal progress based on todos
+const updateGoalProgressFromTodos = (goalId: string, todos: Todo[]) => {
+  const goalTodos = todos.filter((todo) => todo.goalId === goalId)
+  const completedTodos = goalTodos.filter((todo) => todo.completed).length
+  const totalTodos = goalTodos.length
+
+  // Update goal progress
+  const goalStore = useGoalStore.getState()
+  goalStore.updateGoalProgress(goalId, completedTodos, totalTodos)
+}

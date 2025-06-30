@@ -1,116 +1,215 @@
-"use client";
+"use client"
 
-import type React from "react";
+import type React from "react"
 
-import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants";
-import { Colors } from "@/constants/Colors";
-import { generateGoalTodos } from "@/services/goalAiService";
-import { useGoalStore } from "@/stores/goalStore";
-import { useTodoStore } from "@/stores/todoStore";
-import type { Goal } from "@/types/goal";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
-import {
-    BottomSheetScrollView,
-    BottomSheetTextInput,
-} from "@gorhom/bottom-sheet";
-import { useState } from "react";
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import CalendarPicker from "@/components/Calendar/CalendarPicker"
+import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants"
+import { Colors } from "@/constants/Colors"
+import { generateGoalTodosWithTimeline } from "@/services/goalAiService"
+import { useGoalStore } from "@/stores/goalStore"
+import { useTodoStore } from "@/stores/todoStore"
+import type { Goal } from "@/types/goal"
+import FontAwesome from "@expo/vector-icons/FontAwesome"
+import { BottomSheetScrollView, BottomSheetTextInput } from "@gorhom/bottom-sheet"
+import { useState } from "react"
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
 
 interface GoalWizardProps {
-  onClose: () => void;
+  onClose: () => void
 }
 
 const GoalWizard: React.FC<GoalWizardProps> = ({ onClose }) => {
-  const [currentStep, setCurrentStep] = useState(1);
-  const [goalTitle, setGoalTitle] = useState("");
-  const [motivation, setMotivation] = useState("");
-  const [dueDate, setDueDate] = useState("");
-  const [reminderEnabled, setReminderEnabled] = useState(false);
-  const [suggestedTodos, setSuggestedTodos] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [currentStep, setCurrentStep] = useState(1)
+  const [goalTitle, setGoalTitle] = useState("")
+  const [motivation, setMotivation] = useState("")
+  const [dueDate, setDueDate] = useState<Date | null>(null)
+  const [restDays, setRestDays] = useState<number[]>([]) // 0=Sunday, 1=Monday, etc.
+  const [reminderEnabled, setReminderEnabled] = useState(false)
+  const [suggestedTodos, setSuggestedTodos] = useState<any[]>([])
+  const [loading, setLoading] = useState(false)
 
-  const { addGoal } = useGoalStore();
-  const { addTodos } = useTodoStore();
+  const { addGoal } = useGoalStore()
+  const { addTodos } = useTodoStore()
 
-  const totalSteps = 5;
+  const totalSteps = 6
+
+  const dayNames = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"]
+
+  const validateDueDate = (date: Date | null): boolean => {
+    if (!date) {
+      Alert.alert("Uyarı", "Lütfen bir tarih seçin.")
+      return false
+    }
+
+    const today = new Date()
+    const oneMonthFromNow = new Date()
+    oneMonthFromNow.setMonth(today.getMonth() + 1)
+
+    if (date <= today) {
+      Alert.alert("Uyarı", "Hedef tarihi bugünden sonra olmalıdır.")
+      return false
+    }
+
+    if (date > oneMonthFromNow) {
+      Alert.alert("Uyarı", "Hedef tarihi en fazla 1 ay sonra olabilir.")
+      return false
+    }
+
+    return true
+  }
 
   const handleNext = async () => {
     if (currentStep === 1 && !goalTitle.trim()) {
-      Alert.alert("Uyarı", "Lütfen hedef başlığı girin.");
-      return;
+      Alert.alert("Uyarı", "Lütfen hedef başlığı girin.")
+      return
     }
 
     if (currentStep === 2 && !motivation.trim()) {
-      Alert.alert("Uyarı", "Lütfen motivasyonunuzu yazın.");
-      return;
+      Alert.alert("Uyarı", "Lütfen motivasyonunuzu yazın.")
+      return
     }
 
-    if (currentStep === 3) {
-      // Generate suggested todos
-      setLoading(true);
+    if (currentStep === 3 && !validateDueDate(dueDate)) {
+      return
+    }
+
+    if (currentStep === 5) {
+      // Generate suggested todos with timeline and rest days
+      setLoading(true)
       try {
-        const todos = await generateGoalTodos(goalTitle, motivation);
-        setSuggestedTodos(todos);
+        const todos = await generateGoalTodosWithTimeline(goalTitle, motivation, dueDate!, restDays)
+        setSuggestedTodos(todos)
       } catch (error) {
-        console.error("Error generating todos:", error);
+        console.error("Error generating todos:", error)
       } finally {
-        setLoading(false);
+        setLoading(false)
       }
     }
 
     if (currentStep < totalSteps) {
-      setCurrentStep(currentStep + 1);
+      setCurrentStep(currentStep + 1)
     }
-  };
+  }
 
   const handlePrevious = () => {
     if (currentStep > 1) {
-      setCurrentStep(currentStep - 1);
+      setCurrentStep(currentStep - 1)
     }
-  };
+  }
+
+  // Auto advance when date is selected
+  const handleDateSelect = (date: Date) => {
+    setDueDate(date)
+    // Auto advance to next step after a short delay
+    setTimeout(() => {
+      if (validateDueDate(date)) {
+        setCurrentStep(currentStep + 1)
+      }
+    }, 500)
+  }
+
+  const toggleRestDay = (dayIndex: number) => {
+    setRestDays((prev) => (prev.includes(dayIndex) ? prev.filter((d) => d !== dayIndex) : [...prev, dayIndex]))
+  }
+
+  const calculateMilestones = (totalTodos: number) => {
+    const milestones = []
+    if (totalTodos >= 4) {
+      milestones.push({
+        percentage: 25,
+        title: "İlk Adım",
+        description: "Hedefe doğru ilk adımları attın!",
+        icon: "play",
+      })
+    }
+    if (totalTodos >= 6) {
+      milestones.push({
+        percentage: 50,
+        title: "Yarı Yol",
+        description: "Harika! Hedefinin yarısını tamamladın!",
+        icon: "star-half-o",
+      })
+    }
+    if (totalTodos >= 8) {
+      milestones.push({
+        percentage: 75,
+        title: "Son Spurt",
+        description: "Neredeyse bitirdin! Son spurt zamanı!",
+        icon: "rocket",
+      })
+    }
+    milestones.push({
+      percentage: 100,
+      title: "Hedef Tamamlandı",
+      description: "Tebrikler! Hedefini başarıyla tamamladın!",
+      icon: "trophy",
+    })
+    return milestones
+  }
 
   const handleFinish = async () => {
     try {
+      const milestones = calculateMilestones(suggestedTodos.length)
+
       const newGoal: Goal = {
         id: Date.now().toString() + Math.random().toString(),
         title: goalTitle,
         motivation,
-        dueDate: dueDate ? new Date(dueDate) : undefined,
+        dueDate: dueDate!,
         completed: false,
         createdAt: new Date(),
         progress: 0,
         reminderEnabled,
         category: "personal",
-      };
+        milestones,
+        totalTodos: suggestedTodos.length,
+        completedTodos: 0,
+        restDays,
+      }
 
-      await addGoal(newGoal);
+      await addGoal(newGoal)
 
-      // Add suggested todos if any
+      // Add suggested todos with dates spread across timeline
       if (suggestedTodos.length > 0) {
         const todosToAdd = suggestedTodos.map((todo) => ({
-          id: Date.now().toString() + Math.random().toString(),
+          id: Date.now().toString() + Math.random().toString() + todo.title,
           title: todo.title,
           description: todo.description,
           priority: todo.priority,
           category: todo.category,
           completed: false,
           createdAt: new Date(),
+          dueDate: new Date(todo.scheduledDate),
           goalId: newGoal.id,
-        }));
+        }))
 
-        await addTodos(todosToAdd);
+        await addTodos(todosToAdd)
       }
 
+      const totalDays = Math.ceil((dueDate!.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
       Alert.alert(
         "Başarılı! 🎯",
-        "Hedefin oluşturuldu ve önerilen görevler eklendi."
-      );
-      onClose();
+        `Hedefin oluşturuldu ve ${suggestedTodos.length} görev ${totalDays} güne yayıldı. Dinlenme günlerin dikkate alındı!`,
+      )
+      onClose()
     } catch (error) {
-      console.error("Error creating goal:", error);
-      Alert.alert("Hata", "Hedef oluşturulurken bir hata oluştu.");
+      console.error("Error creating goal:", error)
+      Alert.alert("Hata", "Hedef oluşturulurken bir hata oluştu.")
     }
-  };
+  }
+
+  const renderStepHeader = () => {
+    // Show next button in header for date selection step
+    if (currentStep === 3 && dueDate) {
+      return (
+        <TouchableOpacity style={styles.headerNextButton} onPress={handleNext} activeOpacity={0.8}>
+          <Text style={styles.headerNextButtonText}>İleri</Text>
+          <FontAwesome name="arrow-right" size={16} color={Colors.white} />
+        </TouchableOpacity>
+      )
+    }
+    return null
+  }
 
   const renderStep = () => {
     switch (currentStep) {
@@ -118,9 +217,7 @@ const GoalWizard: React.FC<GoalWizardProps> = ({ onClose }) => {
         return (
           <View style={styles.stepContainer}>
             <Text style={styles.stepTitle}>🎯 Hedefin ne?</Text>
-            <Text style={styles.stepDescription}>
-              Basit ve net bir başlık yazın
-            </Text>
+            <Text style={styles.stepDescription}>Basit ve net bir başlık yazın</Text>
             <BottomSheetTextInput
               style={styles.textInput}
               placeholder="Örnek: YDS Sınavına Hazırlan"
@@ -129,17 +226,13 @@ const GoalWizard: React.FC<GoalWizardProps> = ({ onClose }) => {
               placeholderTextColor={Colors.textTertiary}
             />
           </View>
-        );
+        )
 
       case 2:
         return (
           <View style={styles.stepContainer}>
-            <Text style={styles.stepTitle}>
-              💪 Neden bu hedefi gerçekleştirmek istiyorsun?
-            </Text>
-            <Text style={styles.stepDescription}>
-              Motivasyonun seni hedefe taşıyacak
-            </Text>
+            <Text style={styles.stepTitle}>💪 Neden bu hedefi gerçekleştirmek istiyorsun?</Text>
+            <Text style={styles.stepDescription}>Motivasyonun seni hedefe taşıyacak</Text>
             <BottomSheetTextInput
               style={[styles.textInput, styles.multilineInput]}
               placeholder="Örnek: Yurtdışında eğitim almak ve kariyerimi geliştirmek istiyorum..."
@@ -151,107 +244,119 @@ const GoalWizard: React.FC<GoalWizardProps> = ({ onClose }) => {
               textAlignVertical="top"
             />
           </View>
-        );
+        )
 
       case 3:
         return (
           <View style={styles.stepContainer}>
-            <Text style={styles.stepTitle}>
-              🚀 AI önerileri hazırlanıyor...
-            </Text>
+            <Text style={styles.stepTitle}>📅 Hedefin ne zaman tamamlanmalı?</Text>
             <Text style={styles.stepDescription}>
-              Hedefin için en iyi adımları belirliyoruz
+              {dueDate
+                ? "Tarih seçildi! İleri butonuna bas veya farklı tarih seç"
+                : "Son tarih belirle (maksimum 1 ay)"}
             </Text>
-            {loading ? (
-              <View style={styles.loadingContainer}>
-                <FontAwesome name="magic" size={32} color={Colors.primary} />
-                <Text style={styles.loadingText}>
-                  AI öneriler hazırlıyor...
-                </Text>
-              </View>
-            ) : (
-              <View style={styles.todosContainer}>
-                <Text style={styles.todosTitle}>Önerilen Görevler:</Text>
-                {suggestedTodos.map((todo, index) => (
-                  <View key={index} style={styles.todoItem}>
-                    <FontAwesome
-                      name="check-circle-o"
-                      size={16}
-                      color={Colors.primary}
-                    />
-                    <View style={styles.todoContent}>
-                      <Text style={styles.todoTitle}>{todo.title}</Text>
-                      <Text style={styles.todoDescription}>
-                        {todo.description}
-                      </Text>
-                    </View>
-                  </View>
-                ))}
-              </View>
-            )}
+            <CalendarPicker
+              selectedDate={dueDate}
+              onDateSelect={handleDateSelect}
+              minDate={new Date(Date.now() + 24 * 60 * 60 * 1000)} // Tomorrow
+              maxDate={new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)} // 30 days from now
+            />
+            <View style={styles.dateInfoContainer}>
+              <FontAwesome name="info-circle" size={16} color={Colors.primary} />
+              <Text style={styles.dateInfoText}>
+                Görevler belirlediğin tarihe kadar günlere eşit olarak dağıtılacak
+              </Text>
+            </View>
           </View>
-        );
+        )
 
       case 4:
         return (
           <View style={styles.stepContainer}>
-            <Text style={styles.stepTitle}>
-              📅 Hedefin ne zaman tamamlanmalı?
-            </Text>
-            <Text style={styles.stepDescription}>
-              Bir son tarih belirle (opsiyonel)
-            </Text>
-            <BottomSheetTextInput
-              style={styles.textInput}
-              placeholder="Örnek: 2024-06-15"
-              value={dueDate}
-              onChangeText={setDueDate}
-              placeholderTextColor={Colors.textTertiary}
-            />
-            <Text style={styles.helperText}>
-              Format: YYYY-MM-DD (boş bırakabilirsiniz)
-            </Text>
+            <Text style={styles.stepTitle}>😴 Dinlenme günlerin hangileri?</Text>
+            <Text style={styles.stepDescription}>Bu günlerde görev planlanmayacak</Text>
+            <View style={styles.restDaysContainer}>
+              {dayNames.map((dayName, index) => (
+                <TouchableOpacity
+                  key={index}
+                  style={[styles.restDayButton, restDays.includes(index) && styles.selectedRestDay]}
+                  onPress={() => toggleRestDay(index)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.restDayText, restDays.includes(index) && styles.selectedRestDayText]}>
+                    {dayName}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <View style={styles.restDayInfo}>
+              <FontAwesome name="bed" size={16} color={Colors.primary} />
+              <Text style={styles.restDayInfoText}>
+                {restDays.length === 0
+                  ? "Dinlenme günü seçmedin, her gün görev planlanacak"
+                  : `${restDays.length} dinlenme günü seçtin`}
+              </Text>
+            </View>
           </View>
-        );
+        )
 
       case 5:
         return (
           <View style={styles.stepContainer}>
-            <Text style={styles.stepTitle}>
-              🔔 Günlük hatırlatma ister misin?
-            </Text>
-            <Text style={styles.stepDescription}>
-              Seni hedefe odaklanmaya teşvik edelim
-            </Text>
+            <Text style={styles.stepTitle}>🚀 AI görevleri hazırlıyor...</Text>
+            <Text style={styles.stepDescription}>Hedefin için zamana yayılmış görevler oluşturuluyor</Text>
+            {loading ? (
+              <View style={styles.loadingContainer}>
+                <FontAwesome name="magic" size={32} color={Colors.primary} />
+                <Text style={styles.loadingText}>Görevler tarihlere yayılıyor...</Text>
+              </View>
+            ) : (
+              <View style={styles.todosContainer}>
+                <Text style={styles.todosTitle}>Zamana Yayılmış Görevler:</Text>
+                <ScrollView style={styles.todosScrollView} showsVerticalScrollIndicator={false}>
+                  {suggestedTodos.map((todo, index) => (
+                    <View key={index} style={styles.todoItem}>
+                      <FontAwesome name="calendar" size={16} color={Colors.primary} />
+                      <View style={styles.todoContent}>
+                        <View style={styles.todoHeader}>
+                          <Text style={styles.todoTitle}>{todo.title}</Text>
+                          <Text style={styles.todoDate}>
+                            {new Date(todo.scheduledDate).toLocaleDateString("tr-TR")}
+                          </Text>
+                        </View>
+                        <Text style={styles.todoDescription}>{todo.description}</Text>
+                      </View>
+                    </View>
+                  ))}
+                </ScrollView>
+                <View style={styles.milestonesInfo}>
+                  <FontAwesome name="trophy" size={16} color={Colors.warning} />
+                  <Text style={styles.milestonesText}>
+                    {calculateMilestones(suggestedTodos.length).length} başarım kazanma fırsatı!
+                  </Text>
+                </View>
+              </View>
+            )}
+          </View>
+        )
+
+      case 6:
+        return (
+          <View style={styles.stepContainer}>
+            <Text style={styles.stepTitle}>🔔 Günlük hatırlatma ister misin?</Text>
+            <Text style={styles.stepDescription}>Seni hedefe odaklanmaya teşvik edelim</Text>
             <View style={styles.reminderOptions}>
               <TouchableOpacity
-                style={[
-                  styles.reminderOption,
-                  reminderEnabled && styles.selectedOption,
-                ]}
+                style={[styles.reminderOption, reminderEnabled && styles.selectedOption]}
                 onPress={() => setReminderEnabled(true)}
                 activeOpacity={0.8}
               >
-                <FontAwesome
-                  name="bell"
-                  size={20}
-                  color={reminderEnabled ? Colors.white : Colors.primary}
-                />
-                <Text
-                  style={[
-                    styles.optionText,
-                    reminderEnabled && styles.selectedOptionText,
-                  ]}
-                >
-                  Evet, hatırlat
-                </Text>
+                <FontAwesome name="bell" size={20} color={reminderEnabled ? Colors.white : Colors.primary} />
+                <Text style={[styles.optionText, reminderEnabled && styles.selectedOptionText]}>Evet, hatırlat</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[
-                  styles.reminderOption,
-                  !reminderEnabled && styles.selectedOption,
-                ]}
+                style={[styles.reminderOption, !reminderEnabled && styles.selectedOption]}
                 onPress={() => setReminderEnabled(false)}
                 activeOpacity={0.8}
               >
@@ -260,69 +365,50 @@ const GoalWizard: React.FC<GoalWizardProps> = ({ onClose }) => {
                   size={20}
                   color={!reminderEnabled ? Colors.white : Colors.textSecondary}
                 />
-                <Text
-                  style={[
-                    styles.optionText,
-                    !reminderEnabled && styles.selectedOptionText,
-                  ]}
-                >
-                  Hayır, gerek yok
-                </Text>
+                <Text style={[styles.optionText, !reminderEnabled && styles.selectedOptionText]}>Hayır, gerek yok</Text>
               </TouchableOpacity>
             </View>
           </View>
-        );
+        )
 
       default:
-        return null;
+        return null
     }
-  };
+  }
 
   return (
     <View style={styles.container}>
       {/* Progress Bar */}
       <View style={styles.progressContainer}>
-        <View style={styles.progressBar}>
-          <View
-            style={[
-              styles.progressFill,
-              { width: `${(currentStep / totalSteps) * 100}%` },
-            ]}
-          />
+        <View style={styles.progressHeader}>
+          <View style={styles.progressBar}>
+            <View style={[styles.progressFill, { width: `${(currentStep / totalSteps) * 100}%` }]} />
+          </View>
+          <Text style={styles.progressText}>
+            {currentStep} / {totalSteps}
+          </Text>
         </View>
-        <Text style={styles.progressText}>
-          {currentStep} / {totalSteps}
-        </Text>
+        {renderStepHeader()}
       </View>
 
       {/* Step Content */}
-      <BottomSheetScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
+      <BottomSheetScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {renderStep()}
       </BottomSheetScrollView>
 
       {/* Navigation */}
       <View style={styles.navigationContainer}>
         {currentStep > 1 && (
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={handlePrevious}
-            activeOpacity={0.8}
-          >
-            <FontAwesome
-              name="arrow-left"
-              size={16}
-              color={Colors.textSecondary}
-            />
+          <TouchableOpacity style={styles.backButton} onPress={handlePrevious} activeOpacity={0.8}>
+            <FontAwesome name="arrow-left" size={16} color={Colors.textSecondary} />
             <Text style={styles.backButtonText}>Geri</Text>
           </TouchableOpacity>
         )}
 
         <View style={styles.spacer} />
 
-        {currentStep < totalSteps ? (
+        {/* Hide next button for date selection step since it's in header */}
+        {currentStep < totalSteps && currentStep !== 3 ? (
           <TouchableOpacity
             style={[styles.nextButton, loading && styles.disabledButton]}
             onPress={handleNext}
@@ -332,20 +418,16 @@ const GoalWizard: React.FC<GoalWizardProps> = ({ onClose }) => {
             <Text style={styles.nextButtonText}>İleri</Text>
             <FontAwesome name="arrow-right" size={16} color={Colors.white} />
           </TouchableOpacity>
-        ) : (
-          <TouchableOpacity
-            style={styles.finishButton}
-            onPress={handleFinish}
-            activeOpacity={0.8}
-          >
+        ) : currentStep === totalSteps ? (
+          <TouchableOpacity style={styles.finishButton} onPress={handleFinish} activeOpacity={0.8}>
             <FontAwesome name="check" size={16} color={Colors.white} />
             <Text style={styles.finishButtonText}>Hedefi Oluştur</Text>
           </TouchableOpacity>
-        )}
+        ) : null}
       </View>
     </View>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -356,12 +438,19 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.xl,
     paddingTop: SPACING.md,
   },
+  progressHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: SPACING.sm,
+  },
   progressBar: {
+    flex: 1,
     height: 6,
     backgroundColor: Colors.background,
     borderRadius: BORDER_RADIUS.sm,
     overflow: "hidden",
-    marginBottom: SPACING.sm,
+    marginRight: SPACING.md,
   },
   progressFill: {
     height: "100%",
@@ -372,7 +461,22 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZES.sm,
     fontFamily: "lato-regular",
     color: Colors.textSecondary,
-    textAlign: "center",
+    minWidth: 40,
+  },
+  headerNextButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.primary,
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    borderRadius: BORDER_RADIUS.md,
+    gap: SPACING.xs,
+  },
+  headerNextButtonText: {
+    fontSize: FONT_SIZES.sm,
+    fontFamily: "lato-regular",
+    fontWeight: "600",
+    color: Colors.white,
   },
   scrollContent: {
     paddingBottom: SPACING.huge,
@@ -410,12 +514,63 @@ const styles = StyleSheet.create({
     minHeight: 120,
     textAlignVertical: "top",
   },
-  helperText: {
+  dateInfoContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.primaryLight,
+    padding: SPACING.md,
+    borderRadius: BORDER_RADIUS.md,
+    marginTop: SPACING.lg,
+    gap: SPACING.sm,
+  },
+  dateInfoText: {
+    flex: 1,
     fontSize: FONT_SIZES.sm,
     fontFamily: "lato-regular",
-    color: Colors.textTertiary,
-    marginTop: SPACING.sm,
-    fontStyle: "italic",
+    color: Colors.primary,
+    lineHeight: 18,
+  },
+  restDaysContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: SPACING.sm,
+    marginBottom: SPACING.lg,
+  },
+  restDayButton: {
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.lg,
+    borderRadius: BORDER_RADIUS.md,
+    borderWidth: 1,
+    borderColor: Colors.surfaceSecondary,
+    backgroundColor: Colors.background,
+  },
+  selectedRestDay: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  restDayText: {
+    fontSize: FONT_SIZES.sm,
+    fontFamily: "lato-regular",
+    fontWeight: "500",
+    color: Colors.textPrimary,
+  },
+  selectedRestDayText: {
+    color: Colors.white,
+  },
+  restDayInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.primaryLight,
+    padding: SPACING.md,
+    borderRadius: BORDER_RADIUS.md,
+    gap: SPACING.sm,
+  },
+  restDayInfoText: {
+    flex: 1,
+    fontSize: FONT_SIZES.sm,
+    fontFamily: "lato-regular",
+    color: Colors.primary,
+    lineHeight: 18,
   },
   loadingContainer: {
     alignItems: "center",
@@ -439,27 +594,60 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     marginBottom: SPACING.md,
   },
+  todosScrollView: {
+    maxHeight: 300,
+  },
   todoItem: {
     flexDirection: "row",
     alignItems: "flex-start",
     marginBottom: SPACING.md,
     gap: SPACING.sm,
+    backgroundColor: Colors.surface,
+    padding: SPACING.md,
+    borderRadius: BORDER_RADIUS.md,
   },
   todoContent: {
     flex: 1,
+  },
+  todoHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: SPACING.xs,
   },
   todoTitle: {
     fontSize: FONT_SIZES.md,
     fontFamily: "lato-regular",
     fontWeight: "600",
     color: Colors.textPrimary,
-    marginBottom: SPACING.xs,
+    flex: 1,
+  },
+  todoDate: {
+    fontSize: FONT_SIZES.sm,
+    fontFamily: "lato-regular",
+    color: Colors.primary,
+    fontWeight: "500",
   },
   todoDescription: {
     fontSize: FONT_SIZES.sm,
     fontFamily: "lato-regular",
     color: Colors.textSecondary,
     lineHeight: 18,
+  },
+  milestonesInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.primaryLight,
+    padding: SPACING.md,
+    borderRadius: BORDER_RADIUS.md,
+    marginTop: SPACING.md,
+    gap: SPACING.sm,
+  },
+  milestonesText: {
+    fontSize: FONT_SIZES.sm,
+    fontFamily: "lato-regular",
+    color: Colors.primary,
+    fontWeight: "500",
   },
   reminderOptions: {
     gap: SPACING.md,
@@ -543,6 +731,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: Colors.white,
   },
-});
+})
 
-export default GoalWizard;
+export default GoalWizard

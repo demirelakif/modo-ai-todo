@@ -99,6 +99,7 @@ export default function TodoScreen() {
         completed: false,
         createdAt: new Date(),
         dueDate: parsed.dueDate ? new Date(parsed.dueDate) : new Date(selectedDate),
+        // Note: goalId is optional and not set for independent todos
       }))
 
       await addTodos(newTodos)
@@ -129,6 +130,7 @@ export default function TodoScreen() {
       completed: false,
       createdAt: new Date(),
       dueDate: new Date(selectedDate),
+      // Note: goalId is optional and not set for independent todos
     }
 
     await addTodo(newTodo)

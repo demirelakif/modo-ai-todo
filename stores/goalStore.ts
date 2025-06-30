@@ -1,12 +1,15 @@
-import type { Goal, GoalProgress, GoalSummary } from "@/types/goal"
+import type { Achievement, Goal, GoalProgress, GoalSummary } from "@/types/goal"
 import AsyncStorage from "@react-native-async-storage/async-storage"
+import { Alert } from "react-native"
 import { create } from "zustand"
 import { subscribeWithSelector } from "zustand/middleware"
 
 const GOALS_KEY = "goals"
+const ACHIEVEMENTS_KEY = "achievements"
 
 interface GoalStore {
   goals: Goal[]
+  achievements: Achievement[]
   loading: boolean
   initialized: boolean
 
@@ -16,7 +19,8 @@ interface GoalStore {
   updateGoal: (id: string, updates: Partial<Goal>) => Promise<void>
   deleteGoal: (id: string) => Promise<void>
   toggleGoal: (id: string) => Promise<void>
-  updateGoalProgress: (goalId: string, progress: number) => Promise<void>
+  updateGoalProgress: (goalId: string, completedTodos: number, totalTodos: number) => Promise<void>
+  checkAndAwardMilestones: (goalId: string, newProgress: number) => Promise<void>
 
   // Selectors
   getGoalById: (id: string) => Goal | undefined
@@ -27,6 +31,7 @@ interface GoalStore {
   getOverdueGoals: () => Goal[]
   getGoalSummary: () => GoalSummary
   getGoalProgress: (goalId: string) => GoalProgress
+  getAchievements: () => Achievement[]
 }
 
 const saveGoals = async (goals: Goal[]): Promise<void> => {
@@ -46,6 +51,10 @@ const loadGoals = async (): Promise<Goal[]> => {
         ...goal,
         createdAt: new Date(goal.createdAt),
         dueDate: goal.dueDate ? new Date(goal.dueDate) : undefined,
+        milestones: goal.milestones?.map((m: any) => ({
+          ...m,
+          achievedAt: m.achievedAt ? new Date(m.achievedAt) : undefined,
+        })),
       }))
     }
     return []
@@ -55,9 +64,35 @@ const loadGoals = async (): Promise<Goal[]> => {
   }
 }
 
+const saveAchievements = async (achievements: Achievement[]): Promise<void> => {
+  try {
+    await AsyncStorage.setItem(ACHIEVEMENTS_KEY, JSON.stringify(achievements))
+  } catch (error) {
+    console.error("Error saving achievements:", error)
+  }
+}
+
+const loadAchievements = async (): Promise<Achievement[]> => {
+  try {
+    const achievementsJson = await AsyncStorage.getItem(ACHIEVEMENTS_KEY)
+    if (achievementsJson) {
+      const achievements = JSON.parse(achievementsJson)
+      return achievements.map((achievement: any) => ({
+        ...achievement,
+        achievedAt: new Date(achievement.achievedAt),
+      }))
+    }
+    return []
+  } catch (error) {
+    console.error("Error loading achievements:", error)
+    return []
+  }
+}
+
 export const useGoalStore = create<GoalStore>()(
   subscribeWithSelector((set, get) => ({
     goals: [],
+    achievements: [],
     loading: false,
     initialized: false,
 
@@ -66,8 +101,8 @@ export const useGoalStore = create<GoalStore>()(
 
       set({ loading: true })
       try {
-        const goals = await loadGoals()
-        set({ goals, initialized: true })
+        const [goals, achievements] = await Promise.all([loadGoals(), loadAchievements()])
+        set({ goals, achievements, initialized: true })
       } catch (error) {
         console.error("Error initializing goals:", error)
       } finally {
@@ -110,14 +145,83 @@ export const useGoalStore = create<GoalStore>()(
       await saveGoals(updatedGoals)
     },
 
-    updateGoalProgress: async (goalId: string, progress: number) => {
-      const { goals } = get()
+    updateGoalProgress: async (goalId: string, completedTodos: number, totalTodos: number) => {
+      const { goals, checkAndAwardMilestones } = get()
+      const newProgress = totalTodos > 0 ? Math.round((completedTodos / totalTodos) * 100) : 0
+
       const updatedGoals = goals.map((goal) =>
-        goal.id === goalId ? { ...goal, progress: Math.min(100, Math.max(0, progress)) } : goal,
+        goal.id === goalId
+          ? {
+              ...goal,
+              progress: newProgress,
+              completedTodos,
+              totalTodos,
+              completed: newProgress === 100,
+            }
+          : goal,
       )
 
       set({ goals: updatedGoals })
       await saveGoals(updatedGoals)
+
+      // Check for milestone achievements
+      await checkAndAwardMilestones(goalId, newProgress)
+    },
+
+    checkAndAwardMilestones: async (goalId: string, newProgress: number) => {
+      const { goals, achievements } = get()
+      const goal = goals.find((g) => g.id === goalId)
+
+      if (!goal || !goal.milestones) return
+
+      const newAchievements: Achievement[] = []
+
+      for (const milestone of goal.milestones) {
+        // Check if milestone is reached and not already achieved
+        if (newProgress >= milestone.percentage && !milestone.achieved) {
+          // Mark milestone as achieved
+          const updatedGoals = goals.map((g) =>
+            g.id === goalId
+              ? {
+                  ...g,
+                  milestones: g.milestones?.map((m) =>
+                    m.percentage === milestone.percentage ? { ...m, achieved: true, achievedAt: new Date() } : m,
+                  ),
+                }
+              : g,
+          )
+
+          // Create achievement
+          const achievement: Achievement = {
+            id: Date.now().toString() + Math.random().toString(),
+            goalId,
+            milestonePercentage: milestone.percentage,
+            title: milestone.title,
+            description: milestone.description,
+            icon: milestone.icon,
+            achievedAt: new Date(),
+          }
+
+          newAchievements.push(achievement)
+
+          set({ goals: updatedGoals })
+          await saveGoals(updatedGoals)
+
+          // Show achievement notification
+          Alert.alert(
+            `🏆 Başarım Kazandın!`,
+            `${milestone.title}\n\n${milestone.description}`,
+            [{ text: "Harika! 🎉", style: "default" }],
+            { cancelable: true },
+          )
+        }
+      }
+
+      if (newAchievements.length > 0) {
+        const updatedAchievements = [...achievements, ...newAchievements]
+        set({ achievements: updatedAchievements })
+        await saveAchievements(updatedAchievements)
+      }
     },
 
     getGoalById: (id: string) => {
@@ -156,15 +260,17 @@ export const useGoalStore = create<GoalStore>()(
     },
 
     getGoalProgress: (goalId: string) => {
-      // This will be calculated based on linked todos
-      // For now, return the stored progress
       const goal = get().getGoalById(goalId)
       return {
         goalId,
-        totalTodos: 0,
-        completedTodos: 0,
+        totalTodos: goal?.totalTodos || 0,
+        completedTodos: goal?.completedTodos || 0,
         percentage: goal?.progress || 0,
       }
+    },
+
+    getAchievements: () => {
+      return get().achievements
     },
   })),
 )

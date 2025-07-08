@@ -1,90 +1,118 @@
-import { GoogleGenAI } from "@google/genai"
+import { GoogleGenAI } from "@google/genai";
 
-const API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY || "YOUR_GEMINI_API_KEY"
+const API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY || "YOUR_GEMINI_API_KEY";
 
 export interface ParsedGoalTodo {
-  title: string
-  description?: string
-  priority: "high" | "medium" | "low"
-  category: string
-  scheduledDate: string
+  title: string;
+  description?: string;
+  priority: "high" | "medium" | "low";
+  category: string;
+  scheduledDate: string;
 }
 
 export const generateGoalTodosWithTimeline = async (
   goalTitle: string,
   motivation: string,
   dueDate: Date,
-  restDays: number[] = [],
+  restDays: number[] = []
 ): Promise<ParsedGoalTodo[]> => {
   try {
-    const ai = new GoogleGenAI({ apiKey: API_KEY })
+    const ai = new GoogleGenAI({ apiKey: API_KEY });
 
-    const today = new Date()
-    const totalDays = Math.ceil((dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 1000))
+    const today = new Date();
+    const totalDays = Math.ceil(
+      (dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+    );
 
+    console.log("dueDate:", dueDate);
+    console.log("totalDays:", totalDays);
     // Calculate working days (excluding rest days)
-    const workingDays = []
+    const workingDays = [];
     for (let i = 1; i <= totalDays; i++) {
-      const checkDate = new Date(today)
-      checkDate.setDate(today.getDate() + i)
-      const dayOfWeek = checkDate.getDay()
+      const checkDate = new Date(today);
+      checkDate.setDate(today.getDate() + i);
+      const dayOfWeek = checkDate.getDay();
 
       if (!restDays.includes(dayOfWeek)) {
-        workingDays.push(checkDate.toISOString().split("T")[0])
+        workingDays.push(checkDate.toISOString().split("T")[0]);
       }
     }
 
-    const restDayNames = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"]
-    const restDayText = restDays.map((day) => restDayNames[day]).join(", ")
+    const restDayNames = [
+      "Pazar",
+      "Pazartesi",
+      "Salı",
+      "Çarşamba",
+      "Perşembe",
+      "Cuma",
+      "Cumartesi",
+    ];
+    const restDayText = restDays.map((day) => restDayNames[day]).join(", ");
+
+    const workingDayDates = workingDays.map(
+      (date) => new Date(date).toISOString().split("T")[0]
+    );
+    console.log("woringDayDates", workingDayDates);
+    console.log("restDayDates:", restDayText);
 
     const prompt = `Kullanıcının hedefi: "${goalTitle}". 
 Motivasyonu: "${motivation}"
 Başlangıç tarihi: ${today.toISOString().split("T")[0]}
 Bitiş tarihi: ${dueDate.toISOString().split("T")[0]}
 Toplam gün: ${totalDays}
-Çalışma günleri: ${workingDays.length}
+Çalışma günleri: ${workingDayDates.length}
 Dinlenme günleri: ${restDayText || "Yok"}
 
-Bu hedefe ulaşmak için ${workingDays.length} çalışma gününe yayılacak görevler oluştur.
+Bu hedefe ulaşmak için ${
+      workingDayDates.length
+    } günlük sürece yayılacak görevler oluştur.
 
-KURALLAR:
-1. Her gün EN AZ 2 görev olmalı
-2. Görevler aksiyon odaklı olmalı (örn: "Araştırma yap" değil, "30 dakika İngilizce kelime çalış")
-3. Dinlenme günlerine görev koyma: ${restDayText || "Dinlenme günü yok"}
-4. Görevleri mantıklı sıraya koy: hazırlık → uygulama → değerlendirme → tamamlama
-5. Toplam ${Math.max(workingDays.length * 2, 10)} görev oluştur
+### GENEL KURALLAR:
+1. Her çalışılabilir güne EN AZ 2 görev ata. Aynı güne en fazla 3 görev olabilir.
+2. scheduledDate alanı sadece aşağıdaki tarihlerden biri olabilir ve günlere eşit dağılmalı:
+${workingDayDates.join(", ")}
+3. scheduledDate değerlerini sırayla günlere yay (tüm görevleri aynı güne verme).
+4. Görevleri mantıklı bir sırayla oluştur: önce hazırlık (ama uygulamalı), sonra uygulama, sonra değerlendirme.
+5. Görevler aksiyon odaklı olmalı. Yasak kelimeler: araştır, düşün, incele, planla, öğren. Tercih edilen kelimeler: yap, uygula, hazırla, çöz, yaz, kaydet, tekrar et, egzersiz yap, oku, anlat, sun.
+6. Toplam ${Math.max(workingDayDates.length * 2, 10)} görev üret.
 
-Çalışma günleri listesi: ${workingDays.join(", ")}
+### DİKKAT:
+- Hedef "fiziksel" ise görevler egzersiz, beslenme ve ölçüm içermeli.
+- Hedef "sınav" gibi bir şeyse görevler test çözme, konu tekrar etme, zaman tutarak çözüm yapma gibi şeyler olmalı.
+- Hedef "kariyer" ise görevler CV güncelleme, LinkedIn analizi, iş ilanı tarama, teknik pratik yapma gibi şeyler olabilir.
 
-Her görev için şu bilgileri çıkar:
-- title: Aksiyon odaklı başlık (Türkçe) - "30 dakika X yap", "Y konusunu çalış", "Z'yi tamamla" gibi
-- description: Detaylı açıklama (Türkçe) - nasıl yapılacağı, ne kadar süreceği
-- priority: high, medium, low (önem durumuna göre)
-- category: work, personal, health, study, shopping, other kategorilerinden biri
-- scheduledDate: YYYY-MM-DD formatında tarih (sadece çalışma günlerini kullan)
-
-Sadece JSON array formatında yanıt ver, başka açıklama ekleme. Örnek format:
-[{"title": "30 dakika YDS kelime çalış", "description": "YDS kelime kitabından 50 yeni kelime öğren ve tekrar et", "priority": "high", "category": "study", "scheduledDate": "2024-01-15"}]`
+### JSON FORMATINDA VER:
+Sadece aşağıdaki formatta yanıt ver. Başka açıklama ya da açıklayıcı metin ekleme.
+[
+  {
+    "title": "X görev başlığı",
+    "description": "Detaylı açıklama",
+    "priority": "high" | "medium" | "low",
+    "category": "work" | "personal" | "health" | "study" | "shopping" | "other",
+    "scheduledDate": "YYYY-MM-DD"
+  }
+]
+`;
 
     const response = await ai.models.generateContent({
       model: "gemini-2.0-flash-exp",
       contents: prompt,
-    })
+    });
 
-    const text = response.text
-
+    const text = response.text;
+    console.log(response.text);
     // JSON'u temizle ve parse et
-    const cleanedText = text?.replace(/```json\n?|\n?```/g, "").trim()
+    const cleanedText = text?.replace(/```json\n?|\n?```/g, "").trim();
 
     try {
-      const parsedData = JSON.parse(cleanedText || "[]")
-      return Array.isArray(parsedData) ? parsedData : []
+      const parsedData = JSON.parse(cleanedText || "[]");
+      return Array.isArray(parsedData) ? parsedData : [];
     } catch (parseError) {
-      console.error("JSON parse error:", parseError, "Raw text:", text)
+      console.error("JSON parse error:", parseError, "Raw text:", text);
       // Fallback: Her çalışma gününe 2 görev
-      const fallbackTodos = []
+      const fallbackTodos = [];
       workingDays.forEach((date, index) => {
-        const dayProgress = (index + 1) / workingDays.length
+        const dayProgress = (index + 1) / workingDays.length;
 
         if (dayProgress <= 0.3) {
           // İlk %30 - Hazırlık
@@ -102,8 +130,8 @@ Sadece JSON array formatında yanıt ver, başka açıklama ekleme. Örnek forma
               priority: "medium" as const,
               category: "personal",
               scheduledDate: date,
-            },
-          )
+            }
+          );
         } else if (dayProgress <= 0.7) {
           // Orta %40 - Ana çalışma
           fallbackTodos.push(
@@ -120,8 +148,8 @@ Sadece JSON array formatında yanıt ver, başka açıklama ekleme. Örnek forma
               priority: "medium" as const,
               category: "personal",
               scheduledDate: date,
-            },
-          )
+            }
+          );
         } else {
           // Son %30 - Tamamlama
           fallbackTodos.push(
@@ -138,26 +166,28 @@ Sadece JSON array formatında yanıt ver, başka açıklama ekleme. Örnek forma
               priority: "low" as const,
               category: "personal",
               scheduledDate: date,
-            },
-          )
+            }
+          );
         }
-      })
-      return fallbackTodos
+      });
+      return fallbackTodos;
     }
   } catch (error) {
-    console.error("Gemini API error:", error)
+    console.error("Gemini API error:", error);
     // Fallback görevler
-    const today = new Date()
-    const workingDays = []
-    const totalDays = Math.ceil((dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 1000))
+    const today = new Date();
+    const workingDays = [];
+    const totalDays = Math.ceil(
+      (dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 1000)
+    );
 
     for (let i = 1; i <= Math.min(totalDays, 7); i++) {
-      const checkDate = new Date(today)
-      checkDate.setDate(today.getDate() + i)
-      const dayOfWeek = checkDate.getDay()
+      const checkDate = new Date(today);
+      checkDate.setDate(today.getDate() + i);
+      const dayOfWeek = checkDate.getDay();
 
       if (!restDays.includes(dayOfWeek)) {
-        workingDays.push(checkDate.toISOString().split("T")[0])
+        workingDays.push(checkDate.toISOString().split("T")[0]);
       }
     }
 
@@ -176,42 +206,45 @@ Sadece JSON array formatında yanıt ver, başka açıklama ekleme. Örnek forma
         category: "personal",
         scheduledDate: date,
       },
-    ])
+    ]);
   }
-}
+};
 
-export const generateMotivationalMessage = async (goalTitle: string, progress: number): Promise<string> => {
+export const generateMotivationalMessage = async (
+  goalTitle: string,
+  progress: number
+): Promise<string> => {
   try {
-    const ai = new GoogleGenAI({ apiKey: API_KEY })
+    const ai = new GoogleGenAI({ apiKey: API_KEY });
 
     const prompt = `Kullanıcının hedefi: "${goalTitle}"
 İlerleme durumu: %${progress}
 
 Bu hedefe yönelik kısa, motive edici bir mesaj yaz. Türkçe olsun ve emoji kullan. Maksimum 50 kelime.
 
-Sadece mesajı döndür, başka açıklama ekleme.`
+Sadece mesajı döndür, başka açıklama ekleme.`;
 
     const response = await ai.models.generateContent({
       model: "gemini-2.0-flash-exp",
       contents: prompt,
-    })
+    });
 
-    const text = response.text?.trim()
-    return text || "Hedefine doğru ilerliyorsun! Devam et! 💪"
+    const text = response.text?.trim();
+    return text || "Hedefine doğru ilerliyorsun! Devam et! 💪";
   } catch (error) {
-    console.error("Motivational message generation error:", error)
+    console.error("Motivational message generation error:", error);
 
     // Progress'e göre fallback mesajlar
     if (progress >= 80) {
-      return "Neredeyse bitirdin! Son spurt zamanı! 🏁✨"
+      return "Neredeyse bitirdin! Son spurt zamanı! 🏁✨";
     } else if (progress >= 60) {
-      return "Harika gidiyorsun! Hedefine çok yaklaştın! 🚀💪"
+      return "Harika gidiyorsun! Hedefine çok yaklaştın! 🚀💪";
     } else if (progress >= 40) {
-      return "Yarı yoldasın! Devam et, sen yaparsın! 💪🎯"
+      return "Yarı yoldasın! Devam et, sen yaparsın! 💪🎯";
     } else if (progress >= 20) {
-      return "İyi bir başlangıç yaptın! Momentum'u koru! 🌟💫"
+      return "İyi bir başlangıç yaptın! Momentum'u koru! 🌟💫";
     } else {
-      return "Her büyük yolculuk tek adımla başlar! Başlangıç yaptın! 🌱✨"
+      return "Her büyük yolculuk tek adımla başlar! Başlangıç yaptın! 🌱✨";
     }
   }
-}
+};

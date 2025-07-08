@@ -1,32 +1,49 @@
-"use client"
+"use client";
 
-import GoalWizard from "@/components/Goal/GoalWizard"
-import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants"
-import { Colors } from "@/constants/Colors"
-import FontAwesome from "@expo/vector-icons/FontAwesome"
-import { BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet"
-import { forwardRef, useMemo } from "react"
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import GoalWizard from "@/components/Goal/GoalWizard";
+import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants";
+import { Colors } from "@/constants/Colors";
+import FontAwesome from "@expo/vector-icons/FontAwesome";
+import {
+  BottomSheetBackdrop,
+  BottomSheetModal,
+  BottomSheetView,
+} from "@gorhom/bottom-sheet";
+import { forwardRef, useMemo } from "react";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 interface AddGoalBottomSheetProps {
-  onClose: () => void
+  onClose: () => void;
 }
 
-const AddGoalBottomSheet = forwardRef<BottomSheetModal, AddGoalBottomSheetProps>(({ onClose }, ref) => {
-  const snapPoints = useMemo(() => ["95%"], [])
+const AddGoalBottomSheet = forwardRef<
+  BottomSheetModal,
+  AddGoalBottomSheetProps
+>(({ onClose }, ref) => {
+  const snapPoints = useMemo(() => ["95%"], []);
 
   return (
     <BottomSheetModal
       ref={ref}
-      index={0}
+      index={1}
       snapPoints={snapPoints}
       backgroundStyle={styles.bottomSheetBackground}
       handleIndicatorStyle={styles.bottomSheetIndicator}
       enablePanDownToClose={true}
+      enableHandlePanningGesture={false} 
       enableDismissOnClose={true}
-      enableHandlePanningGesture={true}
       enableContentPanningGesture={false}
-      backdropComponent={({ style }) => <View style={[style, styles.backdrop]} />}
+      keyboardBehavior="interactive"
+      keyboardBlurBehavior="restore"
+      android_keyboardInputMode="adjustResize"
+      backdropComponent={(props) => (
+        <BottomSheetBackdrop
+          {...props}
+          appearsOnIndex={0}
+          disappearsOnIndex={-1}
+          pressBehavior="close" // <-- Bu satır önemli
+        />
+      )}
     >
       <BottomSheetView style={styles.container}>
         <View style={styles.header}>
@@ -39,8 +56,10 @@ const AddGoalBottomSheet = forwardRef<BottomSheetModal, AddGoalBottomSheetProps>
         <GoalWizard onClose={onClose} />
       </BottomSheetView>
     </BottomSheetModal>
-  )
-})
+  );
+});
+
+AddGoalBottomSheet.displayName = "AddGoalBottomSheet";
 
 const styles = StyleSheet.create({
   container: {
@@ -85,6 +104,6 @@ const styles = StyleSheet.create({
     borderRadius: BORDER_RADIUS.sm,
     backgroundColor: Colors.background,
   },
-})
+});
 
-export default AddGoalBottomSheet
+export default AddGoalBottomSheet;

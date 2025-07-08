@@ -78,6 +78,7 @@ const GoalWizard: React.FC<GoalWizardProps> = ({ onClose }) => {
       setLoading(true)
       try {
         const todos = await generateGoalTodosWithTimeline(goalTitle, motivation, dueDate!, restDays)
+        console.log("todos:", todos)
         setSuggestedTodos(todos)
       } catch (error) {
         console.error("Error generating todos:", error)
@@ -198,17 +199,37 @@ const GoalWizard: React.FC<GoalWizardProps> = ({ onClose }) => {
     }
   }
 
-  const renderStepHeader = () => {
-    // Show next button in header for date selection step
-    if (currentStep === 3 && dueDate) {
-      return (
-        <TouchableOpacity style={styles.headerNextButton} onPress={handleNext} activeOpacity={0.8}>
-          <Text style={styles.headerNextButtonText}>İleri</Text>
-          <FontAwesome name="arrow-right" size={16} color={Colors.white} />
-        </TouchableOpacity>
-      )
-    }
-    return null
+  const renderNavigationButtons = () => {
+    return (
+      <View style={styles.navigationContainer}>
+        {currentStep > 1 && (
+          <TouchableOpacity style={styles.backButton} onPress={handlePrevious} activeOpacity={0.8}>
+            <FontAwesome name="arrow-left" size={16} color={Colors.textSecondary} />
+            <Text style={styles.backButtonText}>Geri</Text>
+          </TouchableOpacity>
+        )}
+
+        <View style={styles.spacer} />
+
+        {/* Hide next button for date selection step since it has auto-advance */}
+        {currentStep < totalSteps && currentStep !== 3 ? (
+          <TouchableOpacity
+            style={[styles.nextButton, loading && styles.disabledButton]}
+            onPress={handleNext}
+            disabled={loading}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.nextButtonText}>İleri</Text>
+            <FontAwesome name="arrow-right" size={16} color={Colors.white} />
+          </TouchableOpacity>
+        ) : currentStep === totalSteps ? (
+          <TouchableOpacity style={styles.finishButton} onPress={handleFinish} activeOpacity={0.8}>
+            <FontAwesome name="check" size={16} color={Colors.white} />
+            <Text style={styles.finishButtonText}>Hedefi Oluştur</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+    )
   }
 
   const renderStep = () => {
@@ -225,6 +246,9 @@ const GoalWizard: React.FC<GoalWizardProps> = ({ onClose }) => {
               onChangeText={setGoalTitle}
               placeholderTextColor={Colors.textTertiary}
             />
+
+            {/* Navigation buttons inside step for keyboard accessibility */}
+            {renderNavigationButtons()}
           </View>
         )
 
@@ -243,6 +267,9 @@ const GoalWizard: React.FC<GoalWizardProps> = ({ onClose }) => {
               placeholderTextColor={Colors.textTertiary}
               textAlignVertical="top"
             />
+
+            {/* Navigation buttons inside step for keyboard accessibility */}
+            {renderNavigationButtons()}
           </View>
         )
 
@@ -252,7 +279,7 @@ const GoalWizard: React.FC<GoalWizardProps> = ({ onClose }) => {
             <Text style={styles.stepTitle}>📅 Hedefin ne zaman tamamlanmalı?</Text>
             <Text style={styles.stepDescription}>
               {dueDate
-                ? "Tarih seçildi! İleri butonuna bas veya farklı tarih seç"
+                ? "Tarih seçildi! Otomatik olarak bir sonraki adıma geçilecek"
                 : "Son tarih belirle (maksimum 1 ay)"}
             </Text>
             <CalendarPicker
@@ -267,6 +294,16 @@ const GoalWizard: React.FC<GoalWizardProps> = ({ onClose }) => {
                 Görevler belirlediğin tarihe kadar günlere eşit olarak dağıtılacak
               </Text>
             </View>
+
+            {/* Manual next button for date step if needed */}
+            {dueDate && (
+              <View style={styles.dateStepNextContainer}>
+                <TouchableOpacity style={styles.dateStepNextButton} onPress={handleNext} activeOpacity={0.8}>
+                  <Text style={styles.dateStepNextButtonText}>İleri</Text>
+                  <FontAwesome name="arrow-right" size={16} color={Colors.white} />
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
         )
 
@@ -297,6 +334,9 @@ const GoalWizard: React.FC<GoalWizardProps> = ({ onClose }) => {
                   : `${restDays.length} dinlenme günü seçtin`}
               </Text>
             </View>
+
+            {/* Navigation buttons inside step */}
+            {renderNavigationButtons()}
           </View>
         )
 
@@ -337,6 +377,9 @@ const GoalWizard: React.FC<GoalWizardProps> = ({ onClose }) => {
                 </View>
               </View>
             )}
+
+            {/* Navigation buttons inside step */}
+            {renderNavigationButtons()}
           </View>
         )
 
@@ -368,6 +411,9 @@ const GoalWizard: React.FC<GoalWizardProps> = ({ onClose }) => {
                 <Text style={[styles.optionText, !reminderEnabled && styles.selectedOptionText]}>Hayır, gerek yok</Text>
               </TouchableOpacity>
             </View>
+
+            {/* Navigation buttons inside step */}
+            {renderNavigationButtons()}
           </View>
         )
 
@@ -380,51 +426,22 @@ const GoalWizard: React.FC<GoalWizardProps> = ({ onClose }) => {
     <View style={styles.container}>
       {/* Progress Bar */}
       <View style={styles.progressContainer}>
-        <View style={styles.progressHeader}>
-          <View style={styles.progressBar}>
-            <View style={[styles.progressFill, { width: `${(currentStep / totalSteps) * 100}%` }]} />
-          </View>
-          <Text style={styles.progressText}>
-            {currentStep} / {totalSteps}
-          </Text>
+        <View style={styles.progressBar}>
+          <View style={[styles.progressFill, { width: `${(currentStep / totalSteps) * 100}%` }]} />
         </View>
-        {renderStepHeader()}
+        <Text style={styles.progressText}>
+          {currentStep} / {totalSteps}
+        </Text>
       </View>
 
-      {/* Step Content */}
-      <BottomSheetScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      {/* Step Content with Navigation inside ScrollView */}
+      <BottomSheetScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         {renderStep()}
       </BottomSheetScrollView>
-
-      {/* Navigation */}
-      <View style={styles.navigationContainer}>
-        {currentStep > 1 && (
-          <TouchableOpacity style={styles.backButton} onPress={handlePrevious} activeOpacity={0.8}>
-            <FontAwesome name="arrow-left" size={16} color={Colors.textSecondary} />
-            <Text style={styles.backButtonText}>Geri</Text>
-          </TouchableOpacity>
-        )}
-
-        <View style={styles.spacer} />
-
-        {/* Hide next button for date selection step since it's in header */}
-        {currentStep < totalSteps && currentStep !== 3 ? (
-          <TouchableOpacity
-            style={[styles.nextButton, loading && styles.disabledButton]}
-            onPress={handleNext}
-            disabled={loading}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.nextButtonText}>İleri</Text>
-            <FontAwesome name="arrow-right" size={16} color={Colors.white} />
-          </TouchableOpacity>
-        ) : currentStep === totalSteps ? (
-          <TouchableOpacity style={styles.finishButton} onPress={handleFinish} activeOpacity={0.8}>
-            <FontAwesome name="check" size={16} color={Colors.white} />
-            <Text style={styles.finishButtonText}>Hedefi Oluştur</Text>
-          </TouchableOpacity>
-        ) : null}
-      </View>
     </View>
   )
 }
@@ -435,14 +452,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xxl,
   },
   progressContainer: {
-    marginBottom: SPACING.xl,
-    paddingTop: SPACING.md,
-  },
-  progressHeader: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.xl,
+    paddingTop: SPACING.md,
+    gap: SPACING.md,
   },
   progressBar: {
     flex: 1,
@@ -450,7 +464,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
     borderRadius: BORDER_RADIUS.sm,
     overflow: "hidden",
-    marginRight: SPACING.md,
   },
   progressFill: {
     height: "100%",
@@ -463,23 +476,8 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     minWidth: 40,
   },
-  headerNextButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.primary,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-    borderRadius: BORDER_RADIUS.md,
-    gap: SPACING.xs,
-  },
-  headerNextButtonText: {
-    fontSize: FONT_SIZES.sm,
-    fontFamily: "lato-regular",
-    fontWeight: "600",
-    color: Colors.white,
-  },
   scrollContent: {
-    paddingBottom: SPACING.huge,
+    paddingBottom: SPACING.xxl,
   },
   stepContainer: {
     paddingVertical: SPACING.xl,
@@ -509,6 +507,7 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     backgroundColor: Colors.background,
     minHeight: 50,
+    marginBottom: SPACING.xl,
   },
   multilineInput: {
     minHeight: 120,
@@ -529,6 +528,31 @@ const styles = StyleSheet.create({
     fontFamily: "lato-regular",
     color: Colors.primary,
     lineHeight: 18,
+  },
+  dateStepNextContainer: {
+    alignItems: "center",
+    marginTop: SPACING.xl,
+    paddingBottom: SPACING.lg,
+  },
+  dateStepNextButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.primary,
+    paddingVertical: SPACING.lg,
+    paddingHorizontal: SPACING.xxl,
+    borderRadius: BORDER_RADIUS.md,
+    gap: SPACING.sm,
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  dateStepNextButtonText: {
+    fontSize: FONT_SIZES.lg,
+    fontFamily: "lato-regular",
+    fontWeight: "600",
+    color: Colors.white,
   },
   restDaysContainer: {
     flexDirection: "row",
@@ -564,6 +588,7 @@ const styles = StyleSheet.create({
     padding: SPACING.md,
     borderRadius: BORDER_RADIUS.md,
     gap: SPACING.sm,
+    marginBottom: SPACING.xl,
   },
   restDayInfoText: {
     flex: 1,
@@ -586,6 +611,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
     borderRadius: BORDER_RADIUS.lg,
     padding: SPACING.lg,
+    marginBottom: SPACING.xl,
   },
   todosTitle: {
     fontSize: FONT_SIZES.lg,
@@ -651,6 +677,7 @@ const styles = StyleSheet.create({
   },
   reminderOptions: {
     gap: SPACING.md,
+    marginBottom: SPACING.xl,
   },
   reminderOption: {
     flexDirection: "row",
@@ -679,9 +706,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: SPACING.lg,
+    paddingHorizontal: SPACING.md,
     backgroundColor: Colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: Colors.surfaceSecondary,
+    borderRadius: BORDER_RADIUS.md,
+    marginTop: SPACING.lg,
+    borderWidth: 1,
+    borderColor: Colors.surfaceSecondary,
   },
   backButton: {
     flexDirection: "row",

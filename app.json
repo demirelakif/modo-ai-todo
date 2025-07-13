@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "motivaxion-app",
-    "slug": "motivaxion-app",
+    "name": "modo-ai-todo",
+    "slug": "modo-ai-todo",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "motivaxionapp",
+    "scheme": "modoaitodo",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
@@ -17,7 +17,7 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.demirelakif.motivai"
+      "package": "com.demirelakif.modoaitodo"
     },
     "web": {
       "bundler": "metro",

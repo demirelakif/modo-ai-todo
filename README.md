@@ -1,50 +1,120 @@
-# Welcome to your Expo app 👋
+# Modo — AI-Powered Motivational Todo & Goal Planner
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**Modo** is an AI-enhanced personal goal and task planning app.  
+It understands your natural language task inputs, automatically assigns priority and category, and helps you stay motivated on your path to success.
 
-## Get started
+---
 
-1. Install dependencies
+## 🚀 Features
 
-   ```bash
-   npm install
-   ```
+- 🤖 **AI-Powered Todo Creation:**  
+  For example, if you type _"Doctor appointment tomorrow at 9 AM"_, AI interprets it and adds a **high-priority**, **health** category todo scheduled for tomorrow.  
 
-2. Start the app
+- ✍️ **Manual Todo Entry:**  
+  Classic todo creation available to add and manage tasks manually.  
 
-   ```bash
-   npx expo start
-   ```
+- 🎯 **Goal Management with AI Planning:**  
+  Select a goal, describe your motivation, and let AI generate a tailored set of todos based on your deadline and rest days. Stay on track with automated planning.  
 
-In the output, you'll find options to open the app in a
+- 💬 **Motivational Quotes Based on Your Progress:**  
+  As you complete or miss tasks related to your goal, AI gives you real-time, personalized motivational feedback to keep your momentum strong.  
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- 🏆 **Achievements & Progress Tracking:**  
+  Earn achievements as you complete tasks and monitor your goal progress directly within the app.  
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+- 💎 **Modern UI:**  
+  Smooth and user-friendly interface.  
 
-## Get a fresh project
+- ⚡ **Efficient State & Storage:**  
+  Zustand for lightweight state management and AsyncStorage for persistent local data storage.  
 
-When you're ready, run:
+---
+
+## 📸 Screenshots
+
+| Description               | 
+|---------------------------|
+| 🏠 Home Screen      |
+| 📋 Main Todo List     |
+| ➕ New Todo Entry Screen   |
+| 🎯 Goal Creation & Planning|
+| 🏅 Achievements & Progress |
+
+---
+
+### 🏠 Home Screen  
+<img src="https://github.com/user-attachments/assets/2aa62061-ac17-440b-a9ce-ff10d36053f7" width="300" />  
+<img src="https://github.com/user-attachments/assets/61d0d4b1-d690-4bc7-8029-2911445d7f83" width="300" />  
+
+---
+
+### 📋 Main Todo List
+<img src="https://github.com/user-attachments/assets/871fa748-65c1-4f0d-ba52-0deb9e42012e" width="300" />  
+<img src="https://github.com/user-attachments/assets/b5739dd0-500b-430f-b712-f0ab67c897e7" width="300" />  
+
+---
+
+### ➕ New Todo Entry Sheet  
+<img src="https://github.com/user-attachments/assets/4d4150cc-9034-414d-8b45-89e3ecd15693" width="300" />  
+<img src="https://github.com/user-attachments/assets/63730aee-1d21-46ef-9a63-455c4ccfca45" width="300" />  
+<img src="https://github.com/user-attachments/assets/b6dceaeb-af7b-464d-b1fd-709d56606bcd" width="300" />  
+
+
+---
+
+### 🎯 Goal Creation & Planning  
+<img src="https://github.com/user-attachments/assets/c0027003-6f2b-4965-b453-63f06b8fc2c7" width="300" />  
+<img src="https://github.com/user-attachments/assets/9852f68c-ae6f-4712-ab6a-feab5aea16c6" width="300" />  
+<img src="https://github.com/user-attachments/assets/2ee5afd6-90de-4b3f-aebf-4ff2ce2068ae" width="300" />  
+<img src="https://github.com/user-attachments/assets/36ac7a41-4a4f-45fb-b6f6-a9a87a81b3ef" width="300" /> 
+<img src="https://github.com/user-attachments/assets/b37628fa-9235-4722-bb5c-773e7f74b389" width="300" />  
+<img src="https://github.com/user-attachments/assets/f25c20ce-2400-4a52-a09e-1f558c07cebf" width="300" />  
+
+---
+
+### 🏅 Achievements & Progress  
+<img src="https://github.com/user-attachments/assets/112f6b95-c539-4b18-8328-358df367a871" width="300" />  
+
+---
+
+## 🛠️ Technologies Used
+
+- ⚛️ [React Native](https://reactnative.dev/) & [Expo](https://expo.dev/)  
+- 🐻 [Zustand](https://github.com/pmndrs/zustand) — Lightweight and fast state management  
+- 💾 [react-native-async-storage](https://github.com/react-native-async-storage/async-storage) — Persistent local storage  
+- 🤖 [Gemini API](https://developers.google.com/experts) — AI-powered natural language processing and todo generation  
+- 📱 [Gorhom Bottom Sheet](https://gorhom.github.io/react-native-bottom-sheet/) — Smooth, performant bottom sheets  
+- 🤏 [Expo Haptics](https://docs.expo.dev/versions/latest/sdk/haptics/) — Haptic feedback for tactile interaction  
+- 🔄 [React Navigation](https://reactnavigation.org/) — Navigation
+- 🧠 Some UI elements were improved using insights from [Vercel v0](https://v0.dev/), an AI-powered interface tool.
+- 📂 Expo file-based routing (app router)
+
+---
+
+## 📦 Installation & Running
 
 ```bash
-npm run reset-project
+# Clone the repository
+git clone https://github.com/your-username/modo-ai-todo.git
+cd modo-ai-todo
+
+# Install dependencies
+npm install
+# or
+yarn install
+
+# Run the app
+npx expo start
 ```
+You can open the project via Expo Go or run it on an emulator or physical device.
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
 
-## Learn more
+---
 
-To learn more about developing your project with Expo, look at the following resources:
+## 📬 Contact
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Created by [Akif Demirel](https://github.com/demirelakif)  
+Feel free to reach out on GitHub or [LinkedIn](https://www.linkedin.com/in/akif-demirel)
 
-## Join the community
 
-Join our community of developers creating universal apps.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.

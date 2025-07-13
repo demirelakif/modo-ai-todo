@@ -1,281 +1,394 @@
-"use client"
+"use client";
 
-import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants"
-import { Colors } from "@/constants/Colors"
-import type { Todo } from "@/types/todo"
-import FontAwesome from "@expo/vector-icons/FontAwesome"
-import type React from "react"
-import { useEffect, useRef } from "react"
-import { Alert, Animated, StyleSheet, Text, TouchableOpacity, View } from "react-native"
-import { PanGestureHandler, State } from "react-native-gesture-handler"
+import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants";
+import { Colors } from "@/constants/Colors";
+import type { Todo } from "@/types/todo";
+import FontAwesome from "@expo/vector-icons/FontAwesome";
+import * as Haptics from "expo-haptics";
+import type React from "react";
+import { useCallback, useRef } from "react";
+import {
+  Alert,
+  Animated,
+  Dimensions,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { PanGestureHandler, State } from "react-native-gesture-handler";
 
 interface SwipeableTodoItemProps {
-  item: Todo
-  onToggle: (id: string) => void
-  onDelete: (id: string) => void
-  onEdit: (todo: Todo) => void
+  item: Todo;
+  onToggle: (id: string) => void;
+  onDelete: (id: string) => void;
+  onEdit: (todo: Todo) => void;
 }
 
-const SwipeableTodoItem: React.FC<SwipeableTodoItemProps> = ({ item, onToggle, onDelete, onEdit }) => {
-  const translateX = useRef(new Animated.Value(0)).current
-  const scale = useRef(new Animated.Value(1)).current
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
+const SWIPE_THRESHOLD = 80;
+const ACTION_WIDTH = 80;
 
-  // Reset position whenever item changes
-  useEffect(() => {
-    resetPositionImmediate()
-  }, [item.completed, item.id])
+const SwipeableTodoItem: React.FC<SwipeableTodoItemProps> = ({
+  item,
+  onToggle,
+  onDelete,
+  onEdit,
+}) => {
+  const translateX = useRef(new Animated.Value(0)).current;
+  const leftActionOpacity = useRef(new Animated.Value(0)).current;
+  const rightActionOpacity = useRef(new Animated.Value(0)).current;
+  const itemScale = useRef(new Animated.Value(1)).current;
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
       case "high":
-        return Colors.highPriority
+        return Colors.highPriority;
       case "medium":
-        return Colors.mediumPriority
+        return Colors.mediumPriority;
       case "low":
-        return Colors.lowPriority
+        return Colors.lowPriority;
       default:
-        return Colors.textSecondary
+        return Colors.textSecondary;
     }
-  }
+  };
 
-  const onGestureEvent = Animated.event([{ nativeEvent: { translationX: translateX } }], { useNativeDriver: false })
+  const hapticFeedback = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft); // veya Strong
+  }, []);
 
-  const onHandlerStateChange = (event: any) => {
-    if (event.nativeEvent.oldState === State.ACTIVE) {
-      const { translationX } = event.nativeEvent
-
-      if (translationX < -100) {
-        // Swipe left - delete todo
-        handleDeleteWithConfirmation()
-      } else if (translationX > 100) {
-        // Swipe right - toggle completion
-        handleToggle()
-      } else {
-        // Reset to original position
-        resetPosition()
-      }
-    }
-  }
-
-  const resetPositionImmediate = () => {
-    translateX.setValue(0)
-    scale.setValue(1)
-  }
-
-  const resetPosition = () => {
-    Animated.parallel([
+  const animateToPosition = useCallback(
+    (toValue: number, callback?: () => void) => {
       Animated.spring(translateX, {
-        toValue: 0,
+        toValue,
         useNativeDriver: false,
-        tension: 100,
-        friction: 8,
-      }),
-      Animated.spring(scale, {
-        toValue: 1,
-        useNativeDriver: false,
-        tension: 100,
-        friction: 8,
-      }),
-    ]).start()
-  }
+        tension: 300,
+        friction: 35,
+        restDisplacementThreshold: 0.1,
+        restSpeedThreshold: 0.1,
+      }).start(callback);
+    },
+    [translateX]
+  );
 
-  const handleToggle = () => {
-    // Show completion animation
+  const updateActionVisibility = useCallback(
+    (translationX: number) => {
+      const progress = Math.min(Math.abs(translationX) / ACTION_WIDTH, 1);
+
+      if (translationX > 0) {
+        // Swiping right - show complete action
+        leftActionOpacity.setValue(progress);
+        rightActionOpacity.setValue(0);
+      } else if (translationX < 0) {
+        // Swiping left - show delete action
+        rightActionOpacity.setValue(progress);
+        leftActionOpacity.setValue(0);
+      } else {
+        leftActionOpacity.setValue(0);
+        rightActionOpacity.setValue(0);
+      }
+    },
+    [leftActionOpacity, rightActionOpacity]
+  );
+
+  const onGestureEvent = Animated.event(
+    [{ nativeEvent: { translationX: translateX } }],
+    {
+      useNativeDriver: false,
+      listener: (event: { nativeEvent: { translationX: number } }) => {
+        const { translationX } = event.nativeEvent;
+        updateActionVisibility(translationX);
+
+        // Subtle scale effect
+        const scale = 1 - Math.abs(translationX) * 0.0002;
+        itemScale.setValue(Math.max(scale, 0.98));
+      },
+    }
+  );
+
+  const onHandlerStateChange = useCallback(
+    (event: any) => {
+      const { state, translationX, velocityX } = event.nativeEvent;
+
+      if (state === State.BEGAN) {
+        hapticFeedback();
+      }
+
+      if (state === State.END) {
+        const shouldTriggerAction =
+          Math.abs(translationX) > SWIPE_THRESHOLD ||
+          Math.abs(velocityX) > 1000;
+
+        if (translationX > 0 && shouldTriggerAction) {
+          // Complete action
+          handleComplete();
+        } else if (translationX < 0 && shouldTriggerAction) {
+          // Delete action
+          handleDelete();
+        } else {
+          // Reset position
+          animateToPosition(0);
+          updateActionVisibility(0);
+          itemScale.setValue(1);
+        }
+      }
+    },
+    [hapticFeedback, animateToPosition, updateActionVisibility]
+  );
+
+  const handleComplete = useCallback(() => {
+    hapticFeedback();
+
+    // Animate completion
     Animated.sequence([
       Animated.parallel([
-        Animated.spring(scale, {
-          toValue: 1.05,
+        Animated.spring(itemScale, {
+          toValue: 1.02,
           useNativeDriver: false,
-          tension: 200,
-          friction: 8,
+          tension: 400,
+          friction: 10,
         }),
         Animated.spring(translateX, {
           toValue: 0,
           useNativeDriver: false,
-          tension: 100,
-          friction: 8,
+          tension: 300,
+          friction: 25,
         }),
       ]),
-      Animated.spring(scale, {
+      Animated.spring(itemScale, {
         toValue: 1,
         useNativeDriver: false,
-        tension: 200,
-        friction: 8,
+        tension: 400,
+        friction: 10,
       }),
-    ]).start()
+    ]).start();
 
-    // Toggle the todo
-    onToggle(item.id)
-  }
+    updateActionVisibility(0);
+    onToggle(item.id);
+  }, [
+    hapticFeedback,
+    itemScale,
+    translateX,
+    updateActionVisibility,
+    onToggle,
+    item.id,
+  ]);
 
-  const handleDeleteWithConfirmation = () => {
-    // Show delete animation
-    Animated.parallel([
-      Animated.spring(translateX, {
-        toValue: -300,
-        useNativeDriver: false,
-        tension: 100,
-        friction: 8,
-      }),
-      Animated.spring(scale, {
-        toValue: 0.8,
-        useNativeDriver: false,
-        tension: 100,
-        friction: 8,
-      }),
-    ]).start(() => {
-      Alert.alert("Todo Sil", "Bu todo'yu silmek istediğinizden emin misiniz?", [
-        {
-          text: "İptal",
-          style: "cancel",
-          onPress: resetPosition,
+  const handleDelete = useCallback(() => {
+    hapticFeedback();
+
+    Alert.alert("Todo Sil", "Bu todo'yu silmek istediğinizden emin misiniz?", [
+      {
+        text: "İptal",
+        style: "cancel",
+        onPress: () => {
+          animateToPosition(0);
+          updateActionVisibility(0);
+          itemScale.setValue(1);
         },
-        {
-          text: "Sil",
-          style: "destructive",
-          onPress: () => {
-            onDelete(item.id)
-          },
+      },
+      {
+        text: "Sil",
+        style: "destructive",
+        onPress: () => {
+          // Slide out animation
+          Animated.parallel([
+            Animated.timing(translateX, {
+              toValue: -SCREEN_WIDTH,
+              duration: 300,
+              useNativeDriver: false,
+            }),
+            Animated.timing(itemScale, {
+              toValue: 0.8,
+              duration: 300,
+              useNativeDriver: false,
+            }),
+          ]).start(() => {
+            onDelete(item.id);
+          });
         },
-      ])
-    })
-  }
+      },
+    ]);
+  }, [
+    hapticFeedback,
+    animateToPosition,
+    updateActionVisibility,
+    translateX,
+    itemScale,
+    onDelete,
+    item.id,
+  ]);
 
-  const handleEdit = () => {
-    // Show edit animation
-    Animated.sequence([
-      Animated.spring(scale, {
-        toValue: 0.95,
-        useNativeDriver: false,
-        tension: 200,
-        friction: 8,
-      }),
-      Animated.spring(scale, {
-        toValue: 1,
-        useNativeDriver: false,
-        tension: 200,
-        friction: 8,
-      }),
-    ]).start()
+  const handlePress = useCallback(() => {
+    hapticFeedback();
+    handleComplete();
+  }, [hapticFeedback, handleComplete]);
 
-    onEdit(item)
-  }
-
-  const handleTodoPress = () => {
-    handleToggle()
-  }
-
-  const handleLongPress = () => {
-    handleEdit()
-  }
+  const handleLongPress = useCallback(() => {
+    hapticFeedback();
+    onEdit(item);
+  }, [hapticFeedback, onEdit, item]);
 
   return (
     <View style={styles.container}>
-      {/* Delete indicator (left) */}
-      <View style={styles.deleteIndicator}>
-        <FontAwesome name="trash" size={24} color={Colors.white} />
-        <Text style={styles.indicatorText}>Sil</Text>
-      </View>
+      {/* Left Action - Complete */}
+      <Animated.View
+        style={[styles.leftAction, { opacity: leftActionOpacity }]}
+      >
+        <View style={styles.actionContent}>
+          <FontAwesome name="check" size={20} color={Colors.white} />
+          <Text style={styles.actionText}>Tamamla</Text>
+        </View>
+      </Animated.View>
 
-      {/* Complete indicator (right) */}
-      <View style={styles.completeIndicator}>
-        <FontAwesome name="check" size={24} color={Colors.white} />
-        <Text style={styles.indicatorText}>Tamamla</Text>
-      </View>
+      {/* Right Action - Delete */}
+      <Animated.View
+        style={[styles.rightAction, { opacity: rightActionOpacity }]}
+      >
+        <View style={styles.actionContent}>
+          <FontAwesome name="trash" size={20} color={Colors.white} />
+          <Text style={styles.actionText}>Sil</Text>
+        </View>
+      </Animated.View>
 
       {/* Main Todo Item */}
       <PanGestureHandler
         onGestureEvent={onGestureEvent}
         onHandlerStateChange={onHandlerStateChange}
-        activeOffsetX={[-20, 20]}
-        failOffsetY={[-20, 20]}
+        activeOffsetX={[-10, 10]}
+        failOffsetY={[-15, 15]}
       >
         <Animated.View
-          style={[styles.todoItem, item.completed && styles.completedTodo, { transform: [{ translateX }, { scale }] }]}
+          style={[
+            styles.todoItem,
+            item.completed && styles.completedTodo,
+            {
+              transform: [{ translateX }, { scale: itemScale }],
+            },
+          ]}
         >
           <TouchableOpacity
             style={styles.todoContent}
-            onPress={handleTodoPress}
+            onPress={handlePress}
             onLongPress={handleLongPress}
-            delayLongPress={400}
-            activeOpacity={0.7}
+            delayLongPress={500}
+            activeOpacity={0.95}
           >
             <View style={styles.todoHeader}>
               <View style={styles.todoInfo}>
-                <Text style={[styles.todoTitle, item.completed && styles.completedText]}>{item.title}</Text>
+                <Text
+                  style={[
+                    styles.todoTitle,
+                    item.completed && styles.completedText,
+                  ]}
+                >
+                  {item.title}
+                </Text>
                 <View style={styles.todoMeta}>
-                  <View style={[styles.priorityBadge, { backgroundColor: getPriorityColor(item.priority) }]}>
-                    <Text style={styles.priorityText}>{item.priority.toUpperCase()}</Text>
+                  <View
+                    style={[
+                      styles.priorityBadge,
+                      { backgroundColor: getPriorityColor(item.priority) },
+                    ]}
+                  >
+                    <Text style={styles.priorityText}>
+                      {item.priority.toUpperCase()}
+                    </Text>
                   </View>
                   <Text style={styles.categoryText}>{item.category}</Text>
                 </View>
               </View>
-              <View style={[styles.checkbox, item.completed && styles.checkedBox]}>
-                {item.completed && <FontAwesome name="check" size={14} color={Colors.white} />}
+              <View
+                style={[styles.checkbox, item.completed && styles.checkedBox]}
+              >
+                {item.completed && (
+                  <FontAwesome name="check" size={12} color={Colors.white} />
+                )}
               </View>
             </View>
             {item.description && (
-              <Text style={[styles.todoDescription, item.completed && styles.completedText]}>{item.description}</Text>
+              <Text
+                style={[
+                  styles.todoDescription,
+                  item.completed && styles.completedText,
+                ]}
+              >
+                {item.description}
+              </Text>
             )}
           </TouchableOpacity>
 
-          {/* Gesture Hints */}
-          <View style={styles.gestureHints}>
-            <Text style={styles.hintText}>Basılı tut: Düzenle</Text>
+          {/* Subtle gesture indicator */}
+          <View style={styles.gestureIndicator}>
+            <View style={styles.indicatorDots}>
+              <View style={styles.dot} />
+              <View style={styles.dot} />
+              <View style={styles.dot} />
+            </View>
           </View>
         </Animated.View>
       </PanGestureHandler>
     </View>
-  )
-}
+  );
+};
 
 const styles = StyleSheet.create({
   container: {
     marginBottom: SPACING.md,
-    position: "relative",
+    marginHorizontal: SPACING.xs,
   },
-  deleteIndicator: {
+  leftAction: {
     position: "absolute",
-    left: SPACING.lg,
+    left: 0,
     top: 0,
     bottom: 0,
-    alignItems: "center",
-    justifyContent: "center",
+    width: ACTION_WIDTH,
+    backgroundColor: Colors.success,
+    borderTopLeftRadius: BORDER_RADIUS.lg,
+    borderBottomLeftRadius: BORDER_RADIUS.lg,
     zIndex: 1,
   },
-  completeIndicator: {
+  rightAction: {
     position: "absolute",
-    right: SPACING.lg,
+    right: 0,
     top: 0,
     bottom: 0,
-    alignItems: "center",
-    justifyContent: "center",
+    width: ACTION_WIDTH,
+    backgroundColor: Colors.error,
+    borderTopRightRadius: BORDER_RADIUS.lg,
+    borderBottomRightRadius: BORDER_RADIUS.lg,
     zIndex: 1,
   },
-  indicatorText: {
+  actionContent: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: SPACING.xs,
+  },
+  actionText: {
     color: Colors.white,
     fontSize: FONT_SIZES.xs,
     fontFamily: "lato-regular",
     fontWeight: "600",
-    marginTop: SPACING.xs,
   },
   todoItem: {
     backgroundColor: Colors.surface,
     borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.lg,
-    flexDirection: "row",
-    alignItems: "center",
-    shadowColor: Colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
-    borderWidth: 1,
-    borderColor: Colors.surfaceSecondary,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.lg,
     zIndex: 2,
+    // Clean, minimal shadow
+    shadowColor: Colors.black,
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+    elevation: 2,
   },
   completedTodo: {
-    opacity: 0.6,
+    opacity: 0.7,
   },
   todoContent: {
     flex: 1,
@@ -287,6 +400,7 @@ const styles = StyleSheet.create({
   },
   todoInfo: {
     flex: 1,
+    marginRight: SPACING.md,
   },
   todoTitle: {
     fontSize: FONT_SIZES.lg,
@@ -308,7 +422,7 @@ const styles = StyleSheet.create({
   priorityBadge: {
     paddingHorizontal: SPACING.sm,
     paddingVertical: SPACING.xs,
-    borderRadius: BORDER_RADIUS.md,
+    borderRadius: BORDER_RADIUS.sm,
   },
   priorityText: {
     color: Colors.white,
@@ -330,30 +444,33 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   checkbox: {
-    width: 24,
-    height: 24,
-    borderRadius: BORDER_RADIUS.md,
+    width: 22,
+    height: 22,
+    borderRadius: BORDER_RADIUS.sm,
     borderWidth: 2,
     borderColor: Colors.primary,
     alignItems: "center",
     justifyContent: "center",
-    marginLeft: SPACING.md,
   },
   checkedBox: {
     backgroundColor: Colors.primary,
   },
-  gestureHints: {
+  gestureIndicator: {
     position: "absolute",
-    bottom: SPACING.xs,
+    bottom: SPACING.sm,
     right: SPACING.sm,
-    opacity: 0.4,
+    opacity: 0.3,
   },
-  hintText: {
-    fontSize: FONT_SIZES.xs,
-    fontFamily: "lato-regular",
-    color: Colors.textTertiary,
-    fontStyle: "italic",
+  indicatorDots: {
+    flexDirection: "row",
+    gap: 3,
   },
-})
+  dot: {
+    width: 2,
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: Colors.textTertiary,
+  },
+});
 
-export default SwipeableTodoItem
+export default SwipeableTodoItem;

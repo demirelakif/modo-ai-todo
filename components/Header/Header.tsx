@@ -12,14 +12,14 @@ interface HeaderProps {
   rightComponent?: React.ReactNode
 }
 
-const Header: React.FC<HeaderProps> = ({ 
-  title, 
-  showBackButton = true, 
-  rightComponent 
+const Header: React.FC<HeaderProps> = ({
+  title,
+  showBackButton = true,
+  rightComponent
 }) => {
   const router = useRouter()
   const pathname = usePathname()
-  
+
   const isHomeScreen = pathname === '/' || pathname === '/index'
   const shouldShowBackButton = showBackButton && !isHomeScreen
 
@@ -34,50 +34,49 @@ const Header: React.FC<HeaderProps> = ({
 
   const getScreenTitle = () => {
     if (title) return title
-    
+
     switch (pathname) {
       case '/todo':
         return 'Todo Listesi'
       case '/':
       case '/index':
-        return 'MOTIVATION'
+        return 'MotivAI'
       default:
-        return 'MOTIVATION'
+        return 'MotivAI'
     }
   }
 
   const displayTitle = getScreenTitle()
-  const isMainTitle = displayTitle === 'MOTIVATION'
+  const isMainTitle = displayTitle === 'MotivAI'
 
   return (
-    <>
+    <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={Colors.background} />
-      <View style={styles.container}>
-        <View style={styles.content}>
-          {shouldShowBackButton && (
-            <TouchableOpacity 
-              style={styles.backButton}
-              onPress={handleBackPress}
-              activeOpacity={0.7}
-            >
-              <FontAwesome name="chevron-left" size={20} color={Colors.textPrimary} />
-            </TouchableOpacity>
-          )}
-          
-          <View style={[styles.titleContainer, shouldShowBackButton && styles.titleWithBack]}>
-            <Text style={[styles.title, isMainTitle && styles.mainTitle]}>
-              {displayTitle}
-            </Text>
-          </View>
-          
-          {rightComponent && (
-            <View style={styles.rightContainer}>
-              {rightComponent}
+      <View style={styles.content}>
+        {shouldShowBackButton ? (
+          <TouchableOpacity style={styles.backButton} onPress={handleBackPress}>
+            <FontAwesome name="chevron-left" size={18} color={Colors.textPrimary} />
+          </TouchableOpacity>
+        ) : (
+          <View style={{ width: 44 }} />
+        )}
+
+        <View style={[styles.titleContainer]}>
+          {isMainTitle ? (
+            <View style={styles.logoContainer}>
+              <Text style={[styles.title, styles.mainTitle]}>
+                <Text style={{ color: Colors.accent }}>Motiv</Text>
+                <Text style={{ color: Colors.textSecondary }}>AI</Text>
+              </Text>
             </View>
+          ) : (
+            <Text style={styles.title}>{displayTitle}</Text>
           )}
         </View>
+
+        <View style={styles.rightContainer}>{rightComponent}</View>
       </View>
-    </>
+    </View>
   )
 }
 
@@ -115,18 +114,23 @@ const styles = StyleSheet.create({
   titleWithBack: {
     marginRight: 44, // Balance the back button
   },
+  logoContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   title: {
-    fontSize: FONT_SIZES.xl,
+    fontSize: FONT_SIZES.xxl,
     fontFamily: 'lato-regular',
-    fontWeight: '600',
+    fontWeight: '700',
     color: Colors.textPrimary,
     textAlign: 'center',
+    alignSelf:"center",
   },
   mainTitle: {
     fontSize: FONT_SIZES.huge,
     fontFamily: 'azonix',
-    opacity: 0.15,
-    fontWeight: 'normal',
+    fontWeight: '600',
+    letterSpacing: 1.5,
   },
   rightContainer: {
     width: 44,

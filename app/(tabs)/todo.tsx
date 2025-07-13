@@ -1,93 +1,116 @@
-"use client"
+"use client";
 
-import AddTodoBottomSheet from "@/components/BottomSheets/AddTodoBottomSheet"
-import EditTodoBottomSheet from "@/components/BottomSheets/EditTodoBottomSheet"
-import FilterBottomSheet from "@/components/BottomSheets/FilterBottomSheet"
-import CalendarStrip from "@/components/Calendar/CalendarStrip"
-import Header from "@/components/Header/Header"
-import SwipeableTodoItem from "@/components/Todo/SwipeableTodoItem"
-import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants"
-import { Colors } from "@/constants/Colors"
-import { parseNaturalLanguageToTodos } from "@/services/geminiService"
-import { useTodoStore } from "@/stores/todoStore"
-import type { Todo } from "@/types/todo"
-import FontAwesome from "@expo/vector-icons/FontAwesome"
-import type { BottomSheetModal } from "@gorhom/bottom-sheet"
-import { useCallback, useEffect, useRef, useState } from "react"
-import { Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import AddTodoBottomSheet from "@/components/BottomSheets/AddTodoBottomSheet";
+import EditTodoBottomSheet from "@/components/BottomSheets/EditTodoBottomSheet";
+import FilterBottomSheet from "@/components/BottomSheets/FilterBottomSheet";
+import CalendarStrip from "@/components/Calendar/CalendarStrip";
+import Header from "@/components/Header/Header";
+import SwipeableTodoItem from "@/components/Todo/SwipeableTodoItem";
+import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants";
+import { Colors } from "@/constants/Colors";
+import { parseNaturalLanguageToTodos } from "@/services/geminiService";
+import { useTodoStore } from "@/stores/todoStore";
+import type { Todo } from "@/types/todo";
+import FontAwesome from "@expo/vector-icons/FontAwesome";
+import type { BottomSheetModal } from "@gorhom/bottom-sheet";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Alert,
+  FlatList,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 export default function TodoScreen() {
-  const { todos, loading, initializeTodos, addTodo, addTodos, updateTodo, deleteTodo, toggleTodo, getTodosByDate } =
-    useTodoStore()
+  const {
+    todos,
+    loading,
+    initializeTodos,
+    addTodo,
+    addTodos,
+    updateTodo,
+    deleteTodo,
+    toggleTodo,
+    getTodosByDate,
+  } = useTodoStore();
 
-  const [inputText, setInputText] = useState("")
-  const [manualTitle, setManualTitle] = useState("")
-  const [manualDescription, setManualDescription] = useState("")
-  const [manualPriority, setManualPriority] = useState<"high" | "medium" | "low">("medium")
-  const [manualCategory, setManualCategory] = useState("personal")
-  const [aiLoading, setAiLoading] = useState(false)
-  const [filterCategory, setFilterCategory] = useState<string>("all")
-  const [filterPriority, setFilterPriority] = useState<string>("all")
-  const [selectedDate, setSelectedDate] = useState(new Date())
-  const [addMode, setAddMode] = useState<"ai" | "manual">("ai")
-  const [editingTodo, setEditingTodo] = useState<Todo | null>(null)
+  const [inputText, setInputText] = useState("");
+  const [manualTitle, setManualTitle] = useState("");
+  const [manualDescription, setManualDescription] = useState("");
+  const [manualPriority, setManualPriority] = useState<
+    "high" | "medium" | "low"
+  >("medium");
+  const [manualCategory, setManualCategory] = useState("personal");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [filterCategory, setFilterCategory] = useState<string>("all");
+  const [filterPriority, setFilterPriority] = useState<string>("all");
+  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [addMode, setAddMode] = useState<"ai" | "manual">("ai");
+  const [editingTodo, setEditingTodo] = useState<Todo | null>(null);
 
   // Bottom Sheet refs
-  const addBottomSheetRef = useRef<BottomSheetModal>(null)
-  const filterBottomSheetRef = useRef<BottomSheetModal>(null)
-  const editBottomSheetRef = useRef<BottomSheetModal>(null)
+  const addBottomSheetRef = useRef<BottomSheetModal>(null);
+  const filterBottomSheetRef = useRef<BottomSheetModal>(null);
+  const editBottomSheetRef = useRef<BottomSheetModal>(null);
 
   useEffect(() => {
-    initializeTodos()
-  }, [initializeTodos])
+    initializeTodos();
+  }, [initializeTodos]);
 
   const handleOpenAddSheet = useCallback(() => {
-    addBottomSheetRef.current?.present()
-  }, [])
+    addBottomSheetRef.current?.present();
+  }, []);
 
   const handleCloseAddSheet = useCallback(() => {
-    addBottomSheetRef.current?.dismiss()
-  }, [])
+    addBottomSheetRef.current?.dismiss();
+  }, []);
 
   const handleOpenFilterSheet = useCallback(() => {
-    filterBottomSheetRef.current?.present()
-  }, [])
+    filterBottomSheetRef.current?.present();
+  }, []);
 
   const handleCloseFilterSheet = useCallback(() => {
-    filterBottomSheetRef.current?.dismiss()
-  }, [])
+    filterBottomSheetRef.current?.dismiss();
+  }, []);
 
   const handleOpenEditSheet = useCallback((todo: Todo) => {
-    setEditingTodo(todo)
-    editBottomSheetRef.current?.present()
-  }, [])
+    setEditingTodo(todo);
+    requestAnimationFrame(() => {
+      editBottomSheetRef.current?.present();
+    });
+  }, []);
 
   const handleCloseEditSheet = useCallback(() => {
-    editBottomSheetRef.current?.dismiss()
-    setEditingTodo(null)
-  }, [])
+    editBottomSheetRef.current?.dismiss();
+    setEditingTodo(null);
+  }, []);
 
   const resetForm = () => {
-    setInputText("")
-    setManualTitle("")
-    setManualDescription("")
-    setManualPriority("medium")
-    setManualCategory("personal")
-  }
+    setInputText("");
+    setManualTitle("");
+    setManualDescription("");
+    setManualPriority("medium");
+    setManualCategory("personal");
+  };
 
   const handleAddAITodos = async () => {
     if (!inputText.trim()) {
-      Alert.alert("Uyarı", "Lütfen bir metin girin.")
-      return
+      Alert.alert("Uyarı", "Lütfen bir metin girin.");
+      return;
     }
 
-    setAiLoading(true)
+    setAiLoading(true);
     try {
-      const parsedTodos = await parseNaturalLanguageToTodos(inputText)
+      const parsedTodos = await parseNaturalLanguageToTodos(inputText);
 
       if (parsedTodos.length === 0) {
-        Alert.alert("Uyarı", "Todo oluşturulamadı. Lütfen daha açık bir metin yazın.")
-        return
+        Alert.alert(
+          "Uyarı",
+          "Todo oluşturulamadı. Lütfen daha açık bir metin yazın."
+        );
+        return;
       }
 
       const newTodos = parsedTodos.map((parsed) => ({
@@ -98,27 +121,35 @@ export default function TodoScreen() {
         category: parsed.category,
         completed: false,
         createdAt: new Date(),
-        dueDate: parsed.dueDate ? new Date(parsed.dueDate) : new Date(selectedDate),
+        dueDate: parsed.dueDate
+          ? new Date(parsed.dueDate)
+          : new Date(selectedDate),
         // Note: goalId is optional and not set for independent todos
-      }))
+      }));
 
-      await addTodos(newTodos)
-      resetForm()
-      handleCloseAddSheet()
+      await addTodos(newTodos);
+      resetForm();
+      handleCloseAddSheet();
 
-      Alert.alert("Başarılı! 🎉", `${newTodos.length} todo eklendi ve önceliğe göre sıralandı.`)
+      Alert.alert(
+        "Başarılı! 🎉",
+        `${newTodos.length} todo eklendi ve önceliğe göre sıralandı.`
+      );
     } catch (error) {
-      console.error("Todo ekleme hatası:", error)
-      Alert.alert("Hata", "Todo'lar eklenirken bir hata oluştu. İnternet bağlantınızı kontrol edin.")
+      console.error("Todo ekleme hatası:", error);
+      Alert.alert(
+        "Hata",
+        "Todo'lar eklenirken bir hata oluştu. İnternet bağlantınızı kontrol edin."
+      );
     } finally {
-      setAiLoading(false)
+      setAiLoading(false);
     }
-  }
+  };
 
   const handleAddManualTodo = async () => {
     if (!manualTitle.trim()) {
-      Alert.alert("Uyarı", "Lütfen todo başlığı girin.")
-      return
+      Alert.alert("Uyarı", "Lütfen todo başlığı girin.");
+      return;
     }
 
     const newTodo: Todo = {
@@ -131,54 +162,72 @@ export default function TodoScreen() {
       createdAt: new Date(),
       dueDate: new Date(selectedDate),
       // Note: goalId is optional and not set for independent todos
-    }
+    };
 
-    await addTodo(newTodo)
-    resetForm()
-    handleCloseAddSheet()
+    await addTodo(newTodo);
+    resetForm();
+    handleCloseAddSheet();
 
-    Alert.alert("Başarılı! ✅", "Todo başarıyla eklendi.")
-  }
+    Alert.alert("Başarılı! ✅", "Todo başarıyla eklendi.");
+  };
 
   const handleSubmit = () => {
     if (addMode === "ai") {
-      handleAddAITodos()
+      handleAddAITodos();
     } else {
-      handleAddManualTodo()
+      handleAddManualTodo();
     }
-  }
+  };
 
   const handleEditTodo = async (updatedTodo: Todo) => {
-    await updateTodo(updatedTodo.id, updatedTodo)
-    Alert.alert("Başarılı! ✅", "Todo başarıyla güncellendi.")
-  }
+    await updateTodo(updatedTodo.id, updatedTodo);
+    Alert.alert("Başarılı! ✅", "Todo başarıyla güncellendi.");
+  };
 
   const getFilteredTodos = () => {
-    const dateTodos = getTodosByDate(selectedDate)
+    const dateTodos = getTodosByDate(selectedDate);
     return dateTodos.filter((todo) => {
-      const categoryMatch = filterCategory === "all" || todo.category === filterCategory
-      const priorityMatch = filterPriority === "all" || todo.priority === filterPriority
-      return categoryMatch && priorityMatch
-    })
-  }
+      const categoryMatch =
+        filterCategory === "all" || todo.category === filterCategory;
+      const priorityMatch =
+        filterPriority === "all" || todo.priority === filterPriority;
+      return categoryMatch && priorityMatch;
+    });
+  };
 
   const renderTodoItem = ({ item }: { item: Todo }) => (
-    <SwipeableTodoItem item={item} onToggle={toggleTodo} onDelete={deleteTodo} onEdit={handleOpenEditSheet} />
-  )
+    <SwipeableTodoItem
+      item={item}
+      onToggle={toggleTodo}
+      onDelete={deleteTodo}
+      onEdit={handleOpenEditSheet}
+    />
+  );
 
   return (
     <View style={styles.container}>
       <Header title="Todo Listesi" />
 
-      <CalendarStrip selectedDate={selectedDate} onDateSelect={setSelectedDate} />
+      <CalendarStrip
+        selectedDate={selectedDate}
+        onDateSelect={setSelectedDate}
+      />
 
       <View style={styles.actionBar}>
-        <TouchableOpacity style={styles.addButton} onPress={handleOpenAddSheet} activeOpacity={0.8}>
+        <TouchableOpacity
+          style={styles.addButton}
+          onPress={handleOpenAddSheet}
+          activeOpacity={0.8}
+        >
           <FontAwesome name="plus" size={20} color={Colors.white} />
           <Text style={styles.addButtonText}>Yeni Todo</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.filterButton} onPress={handleOpenFilterSheet} activeOpacity={0.8}>
+        <TouchableOpacity
+          style={styles.filterButton}
+          onPress={handleOpenFilterSheet}
+          activeOpacity={0.8}
+        >
           <FontAwesome name="filter" size={18} color={Colors.primary} />
         </TouchableOpacity>
       </View>
@@ -201,10 +250,18 @@ export default function TodoScreen() {
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             <View style={styles.emptyState}>
-              <FontAwesome name="calendar-o" size={64} color={Colors.textTertiary} />
+              <FontAwesome
+                name="calendar-o"
+                size={64}
+                color={Colors.textTertiary}
+              />
               <Text style={styles.emptyText}>Bu gün için todo bulunamadı</Text>
-              <Text style={styles.emptySubText}>Yeni bir todo ekleyerek başlayın!</Text>
-              <Text style={styles.swipeHint}>💡 Todo&apos;ları kaydırarak düzenleyebilir veya silebilirsiniz</Text>
+              <Text style={styles.emptySubText}>
+                Yeni bir todo ekleyerek başlayın!
+              </Text>
+              <Text style={styles.swipeHint}>
+                💡 Todo&apos;ları kaydırarak düzenleyebilir veya silebilirsiniz
+              </Text>
             </View>
           }
         />
@@ -248,7 +305,7 @@ export default function TodoScreen() {
         onClose={handleCloseEditSheet}
       />
     </View>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -333,4 +390,4 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontStyle: "italic",
   },
-})
+});

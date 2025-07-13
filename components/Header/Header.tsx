@@ -40,14 +40,14 @@ const Header: React.FC<HeaderProps> = ({
         return 'Todo Listesi'
       case '/':
       case '/index':
-        return 'MotivAI'
+        return 'MoDo'
       default:
-        return 'MotivAI'
+        return 'MoDo'
     }
   }
 
   const displayTitle = getScreenTitle()
-  const isMainTitle = displayTitle === 'MotivAI'
+  const isMainTitle = displayTitle === 'MoDo'
 
   return (
     <View style={styles.container}>
@@ -65,8 +65,8 @@ const Header: React.FC<HeaderProps> = ({
           {isMainTitle ? (
             <View style={styles.logoContainer}>
               <Text style={[styles.title, styles.mainTitle]}>
-                <Text style={{ color: Colors.accent }}>Motiv</Text>
-                <Text style={{ color: Colors.textSecondary }}>AI</Text>
+                <Text style={{ color: Colors.accent }}>Mo</Text>
+                <Text style={{ color: Colors.textSecondary }}>DO</Text>
               </Text>
             </View>
           ) : (

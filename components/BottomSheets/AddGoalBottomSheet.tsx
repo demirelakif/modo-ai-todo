@@ -1,22 +1,30 @@
-"use client"
+"use client";
 
-import GoalWizard, { type GoalWizardRef } from "@/components/Goal/GoalWizard"
-import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants"
-import { Colors } from "@/constants/Colors"
-import { useKeyboardVisible } from "@/hooks/useKeyboardVisible"
-import FontAwesome from "@expo/vector-icons/FontAwesome"
-import { BottomSheetFooter, BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet"
-import { forwardRef, useMemo, useRef, useState } from "react"
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import GoalWizard, { type GoalWizardRef } from "@/components/Goal/GoalWizard";
+import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants";
+import { Colors } from "@/constants/Colors";
+import { useKeyboardVisible } from "@/hooks/useKeyboardVisible";
+import FontAwesome from "@expo/vector-icons/FontAwesome";
+import {
+  BottomSheetBackdrop,
+  BottomSheetFooter,
+  BottomSheetModal,
+  BottomSheetView,
+} from "@gorhom/bottom-sheet";
+import { forwardRef, useMemo, useRef, useState } from "react";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 interface AddGoalBottomSheetProps {
-  onClose: () => void
+  onClose: () => void;
 }
 
-const AddGoalBottomSheet = forwardRef<BottomSheetModal, AddGoalBottomSheetProps>(({ onClose }, ref) => {
-  const isKeyboardVisible = useKeyboardVisible()
-  const goalWizardRef = useRef<GoalWizardRef>(null)
-  const snapPoints = useMemo(() => ["95%"], [])
+const AddGoalBottomSheet = forwardRef<
+  BottomSheetModal,
+  AddGoalBottomSheetProps
+>(({ onClose }, ref) => {
+  const isKeyboardVisible = useKeyboardVisible();
+  const goalWizardRef = useRef<GoalWizardRef>(null);
+  const snapPoints = useMemo(() => ["88%"], []);
 
   // State to track wizard progress from child component
   const [wizardState, setWizardState] = useState({
@@ -26,48 +34,83 @@ const AddGoalBottomSheet = forwardRef<BottomSheetModal, AddGoalBottomSheetProps>
     canGoBack: false,
     isLoading: false,
     isLastStep: false,
-  })
+  });
 
   const handleNext = () => {
     if (wizardState.isLastStep) {
-      goalWizardRef.current?.handleFinish()
+      goalWizardRef.current?.handleFinish();
     } else {
-      goalWizardRef.current?.handleNext()
+      goalWizardRef.current?.handleNext();
     }
-  }
+  };
 
   const handlePrevious = () => {
-    goalWizardRef.current?.handlePrevious()
-  }
+    goalWizardRef.current?.handlePrevious();
+  };
 
   const renderFooter = (props: any) => (
     <BottomSheetFooter {...props} bottomInset={isKeyboardVisible ? 0 : 16}>
-      <View style={[styles.footerContainer, isKeyboardVisible && styles.keyboardFooterContainer]}>
+      <View
+        style={[
+          styles.footerContainer,
+          isKeyboardVisible && styles.keyboardFooterContainer,
+        ]}
+      >
         {/* Navigation buttons will be controlled by GoalWizard */}
 
-           {
-            (wizardState.currentStep !== 3 || wizardState.canGoBack) && (
-               <TouchableOpacity style={[styles.backButton,{opacity: wizardState.canGoBack ? 1 : 0.5}]} onPress={handlePrevious} activeOpacity={0.8} disabled={!wizardState.canGoBack}>
-              <FontAwesome name="arrow-left" size={16} color={Colors.textSecondary} />
-              <Text style={styles.backButtonText}>Geri</Text>
-            </TouchableOpacity>
-            )
-           }
-        
-          {wizardState.canGoNext && (
-            <TouchableOpacity
-              style={[styles.nextButton, wizardState.isLoading && styles.disabledButton]}
-              onPress={handleNext}
-              disabled={wizardState.isLoading}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.nextButtonText}>{wizardState.isLastStep ? "Hedefi Oluştur" : "İleri"}</Text>
-              <FontAwesome name={wizardState.isLastStep ? "check" : "arrow-right"} size={16} color={Colors.white} />
-            </TouchableOpacity>
-          )}
-        </View>
+        {(wizardState.currentStep !== 3 || wizardState.canGoBack) && (
+          <TouchableOpacity
+            style={[
+              styles.backButton,
+              { opacity: wizardState.canGoBack ? 1 : 0.5 },
+            ]}
+            onPress={handlePrevious}
+            activeOpacity={0.8}
+            disabled={!wizardState.canGoBack}
+          >
+            <FontAwesome
+              name="arrow-left"
+              size={16}
+              color={Colors.textSecondary}
+            />
+            <Text style={styles.backButtonText}>Geri</Text>
+          </TouchableOpacity>
+        )}
+
+        {wizardState.canGoNext && (
+          <TouchableOpacity
+            style={[
+              styles.nextButton,
+              wizardState.isLoading && styles.disabledButton,
+            ]}
+            onPress={handleNext}
+            disabled={wizardState.isLoading}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.nextButtonText}>
+              {wizardState.isLastStep ? "Hedefi Oluştur" : "İleri"}
+            </Text>
+            <FontAwesome
+              name={wizardState.isLastStep ? "check" : "arrow-right"}
+              size={16}
+              color={Colors.white}
+            />
+          </TouchableOpacity>
+        )}
+      </View>
     </BottomSheetFooter>
-  )
+  );
+
+  const renderBackdrop = (
+    props: React.ComponentProps<typeof BottomSheetBackdrop>
+  ) => (
+    <BottomSheetBackdrop
+      {...props}
+      disappearsOnIndex={-1}
+      appearsOnIndex={0}
+      pressBehavior="close" // Backdrop'a tıklayınca kapanır
+    />
+  );
 
   return (
     <BottomSheetModal
@@ -80,6 +123,7 @@ const AddGoalBottomSheet = forwardRef<BottomSheetModal, AddGoalBottomSheetProps>
       enableDismissOnClose={true}
       enableHandlePanningGesture={false}
       enableContentPanningGesture={false}
+      backdropComponent={renderBackdrop}
       footerComponent={renderFooter}
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"
@@ -101,10 +145,10 @@ const AddGoalBottomSheet = forwardRef<BottomSheetModal, AddGoalBottomSheetProps>
         />
       </BottomSheetView>
     </BottomSheetModal>
-  )
-})
+  );
+});
 
-AddGoalBottomSheet.displayName = "AddGoalBottomSheet"
+AddGoalBottomSheet.displayName = "AddGoalBottomSheet";
 
 const styles = StyleSheet.create({
   container: {
@@ -199,7 +243,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xxxl,
     borderRadius: BORDER_RADIUS.md,
     gap: SPACING.sm,
-
   },
   disabledButton: {
     opacity: 0.6,
@@ -218,6 +261,6 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 8,
   },
-})
+});
 
-export default AddGoalBottomSheet
+export default AddGoalBottomSheet;

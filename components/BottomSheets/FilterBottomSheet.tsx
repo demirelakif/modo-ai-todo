@@ -1,45 +1,73 @@
-"use client"
+"use client";
 
-import { BORDER_RADIUS, FONT_SIZES, SPACING, TODO_CATEGORIES, TODO_PRIORITIES } from "@/constants/AppConstants"
-import { Colors } from "@/constants/Colors"
-import FontAwesome from "@expo/vector-icons/FontAwesome"
 import {
-    BottomSheetFooter,
-    BottomSheetModal,
-    BottomSheetScrollView,
-    BottomSheetView
-} from "@gorhom/bottom-sheet"
-import { forwardRef, useMemo } from "react"
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native"
+  BORDER_RADIUS,
+  FONT_SIZES,
+  SPACING,
+  TODO_CATEGORIES,
+  TODO_PRIORITIES,
+} from "@/constants/AppConstants";
+import { Colors } from "@/constants/Colors";
+import FontAwesome from "@expo/vector-icons/FontAwesome";
+import {
+  BottomSheetBackdrop,
+  BottomSheetFooter,
+  BottomSheetModal,
+  BottomSheetScrollView,
+  BottomSheetView,
+} from "@gorhom/bottom-sheet";
+import { forwardRef, useMemo } from "react";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 interface FilterBottomSheetProps {
-  filterCategory: string
-  onCategoryChange: (category: string) => void
-  filterPriority: string
-  onPriorityChange: (priority: string) => void
-  onClose: () => void
+  filterCategory: string;
+  onCategoryChange: (category: string) => void;
+  filterPriority: string;
+  onPriorityChange: (priority: string) => void;
+  onClose: () => void;
 }
 
 const FilterBottomSheet = forwardRef<BottomSheetModal, FilterBottomSheetProps>(
-  ({ filterCategory, onCategoryChange, filterPriority, onPriorityChange, onClose }, ref) => {
-    const snapPoints = useMemo(() => ["50%", "70%"], [])
+  (
+    {
+      filterCategory,
+      onCategoryChange,
+      filterPriority,
+      onPriorityChange,
+      onClose,
+    },
+    ref
+  ) => {
+    const snapPoints = useMemo(() => ["50%", "70%"], []);
 
-    const renderFilterChip = (items: readonly string[], selectedItem: string, onSelect: (item: string) => void) => (
+    const renderFilterChip = (
+      items: readonly string[],
+      selectedItem: string,
+      onSelect: (item: string) => void
+    ) => (
       <View style={styles.filterGrid}>
         {items.map((item) => (
           <TouchableOpacity
             key={item}
-            style={[styles.filterChip, selectedItem === item && styles.activeFilterChip]}
+            style={[
+              styles.filterChip,
+              selectedItem === item && styles.activeFilterChip,
+            ]}
             onPress={() => onSelect(item)}
             activeOpacity={0.8}
           >
-            <Text style={[styles.filterChipText, selectedItem === item && styles.activeFilterChipText]}>
+            <Text
+              style={[
+                styles.filterChipText,
+                selectedItem === item && styles.activeFilterChipText,
+              ]}
+            >
               {item === "all" ? "Tümü" : item}
             </Text>
           </TouchableOpacity>
         ))}
       </View>
-    )
+    );
 
     const CustomHandle = (props: any) => (
       <View style={[styles.handle]}>
@@ -50,50 +78,82 @@ const FilterBottomSheet = forwardRef<BottomSheetModal, FilterBottomSheetProps>(
           </TouchableOpacity>
         </View>
       </View>
-    )
+    );
 
-    const renderHandle = (props: any) => <CustomHandle {...props} />
+    const renderHandle = (props: any) => <CustomHandle {...props} />;
 
     const renderFooter = (props: any) => (
       <BottomSheetFooter {...props} bottomInset={24}>
         <View style={styles.footerContainer}>
-          <TouchableOpacity style={styles.applyButton} onPress={onClose} activeOpacity={0.8}>
+          <TouchableOpacity
+            style={styles.applyButton}
+            onPress={onClose}
+            activeOpacity={0.8}
+          >
             <FontAwesome name="check" size={16} color={Colors.white} />
             <Text style={styles.applyButtonText}>Filtreleri Uygula</Text>
           </TouchableOpacity>
         </View>
       </BottomSheetFooter>
-    )
+    );
+
+    const renderBackdrop = (
+      props: React.ComponentProps<typeof BottomSheetBackdrop>
+    ) => (
+      <BottomSheetBackdrop
+        {...props}
+        disappearsOnIndex={-1}
+        appearsOnIndex={0}
+        pressBehavior="close" // Backdrop'a tıklayınca kapanır
+      />
+    );
 
     return (
       <BottomSheetModal
         ref={ref}
         index={1}
         snapPoints={snapPoints}
+        backgroundStyle={styles.bottomSheetBackground}
         enablePanDownToClose={true}
         enableDismissOnClose={true}
+        enableHandlePanningGesture={false}
+        enableContentPanningGesture={false}
+        backdropComponent={renderBackdrop}
+        keyboardBehavior="interactive"
+        keyboardBlurBehavior="restore"
+        android_keyboardInputMode="adjustResize"
         footerComponent={renderFooter}
         handleComponent={renderHandle}
-        backdropComponent={({ style }) => <View style={[style, styles.backdrop]} />}
       >
         <BottomSheetView style={styles.container}>
-          <BottomSheetScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          <BottomSheetScrollView
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+          >
             <View style={styles.filterSection}>
               <Text style={styles.filterSectionTitle}>Kategori</Text>
-              {renderFilterChip(TODO_CATEGORIES, filterCategory, onCategoryChange)}
+              {renderFilterChip(
+                TODO_CATEGORIES,
+                filterCategory,
+                onCategoryChange
+              )}
             </View>
 
             <View style={styles.filterSection}>
               <Text style={styles.filterSectionTitle}>Öncelik</Text>
-              {renderFilterChip(TODO_PRIORITIES, filterPriority, onPriorityChange)}
+              {renderFilterChip(
+                TODO_PRIORITIES,
+                filterPriority,
+                onPriorityChange
+              )}
             </View>
           </BottomSheetScrollView>
         </BottomSheetView>
       </BottomSheetModal>
-    )
-  },
-)
-FilterBottomSheet.displayName = "FilterBottomSheet"
+    );
+  }
+);
+FilterBottomSheet.displayName = "FilterBottomSheet";
 
 const styles = StyleSheet.create({
   container: {
@@ -199,6 +259,6 @@ const styles = StyleSheet.create({
     fontFamily: "lato-regular",
     fontWeight: "600",
   },
-})
+});
 
-export default FilterBottomSheet
+export default FilterBottomSheet;

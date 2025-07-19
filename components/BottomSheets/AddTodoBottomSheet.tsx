@@ -24,16 +24,6 @@ import {
 interface AddTodoBottomSheetProps {
   addMode: "ai" | "manual";
   onModeChange: (mode: "ai" | "manual") => void;
-  inputText: string;
-  onInputTextChange: (text: string) => void;
-  title: string;
-  onTitleChange: (text: string) => void;
-  description: string;
-  onDescriptionChange: (text: string) => void;
-  priority: "high" | "medium" | "low";
-  onPriorityChange: (priority: "high" | "medium" | "low") => void;
-  category: string;
-  onCategoryChange: (category: string) => void;
   loading: boolean;
   onSubmit: () => void;
   onClose: () => void;
@@ -47,16 +37,6 @@ const AddTodoBottomSheet = forwardRef<
     {
       addMode,
       onModeChange,
-      inputText,
-      onInputTextChange,
-      title,
-      onTitleChange,
-      description,
-      onDescriptionChange,
-      priority,
-      onPriorityChange,
-      category,
-      onCategoryChange,
       loading,
       onSubmit,
       onClose,
@@ -67,7 +47,7 @@ const AddTodoBottomSheet = forwardRef<
 
     // Fixed snap points - no resizing allowed
     const snapPoints = useMemo(() => {
-      return addMode === "ai" ? ["82%"] : ["93%"];
+      return addMode === "ai" ? ["82%"] : ["95%"];
     }, [addMode]);
 
     const renderFooter = (props: any) => (
@@ -210,16 +190,6 @@ const AddTodoBottomSheet = forwardRef<
           >
             <AddTodoForm
               mode={addMode}
-              inputText={inputText}
-              onInputTextChange={onInputTextChange}
-              title={title}
-              onTitleChange={onTitleChange}
-              description={description}
-              onDescriptionChange={onDescriptionChange}
-              priority={priority}
-              onPriorityChange={onPriorityChange}
-              category={category}
-              onCategoryChange={onCategoryChange}
             />
           </BottomSheetScrollView>
         </BottomSheetView>

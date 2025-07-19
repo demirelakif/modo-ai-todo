@@ -8,37 +8,33 @@ import {
   TODO_PRIORITY_OPTIONS,
 } from "@/constants/AppConstants"
 import { Colors } from "@/constants/Colors"
+import { useTodoStore } from "@/stores/todoStore"
 import { BottomSheetTextInput } from "@gorhom/bottom-sheet"
 import type React from "react"
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native"
 
 interface AddTodoFormProps {
   mode: "ai" | "manual"
-  inputText: string
-  onInputTextChange: (text: string) => void
-  title: string
-  onTitleChange: (text: string) => void
-  description: string
-  onDescriptionChange: (text: string) => void
-  priority: "high" | "medium" | "low"
-  onPriorityChange: (priority: "high" | "medium" | "low") => void
-  category: string
-  onCategoryChange: (category: string) => void
 }
 
 const AddTodoForm: React.FC<AddTodoFormProps> = ({
-  mode,
-  inputText,
-  onInputTextChange,
-  title,
-  onTitleChange,
-  description,
-  onDescriptionChange,
-  priority,
-  onPriorityChange,
-  category,
-  onCategoryChange,
+  mode
 }) => {
+
+    const inputText = useTodoStore(state => state.inputText);
+  const setInputText = useTodoStore(state => state.setInputText);
+
+  const title = useTodoStore(state => state.title);
+  const setTitle = useTodoStore(state => state.setTitle);
+
+  const description = useTodoStore(state => state.description);
+  const setDescription = useTodoStore(state => state.setDescription);
+
+  const priority = useTodoStore(state => state.priority);
+  const setPriority = useTodoStore(state => state.setPriority);
+
+  const category = useTodoStore(state => state.category);
+  const setCategory = useTodoStore(state => state.setCategory);
   const getPriorityColor = (priorityLevel: string) => {
     switch (priorityLevel) {
       case "high":
@@ -57,15 +53,16 @@ const AddTodoForm: React.FC<AddTodoFormProps> = ({
       <View style={styles.container}>
         <View style={styles.inputGroup}>
           <Text style={styles.inputLabel}>AI ile Todo Oluştur</Text>
-          <BottomSheetTextInput
+          <TextInput
             style={[styles.textInput, styles.multilineInput]}
             placeholder="Örnek: Yarın sabah 9'da doktora git, akşam market alışverişi yap..."
             value={inputText}
-            onChangeText={onInputTextChange}
+            onChangeText={setInputText}
             multiline
             numberOfLines={4}
             placeholderTextColor={Colors.textTertiary}
             textAlignVertical="top"
+            autoCorrect={false}
           />
           <Text style={styles.helperText}>💡 Doğal dille yazın, AI sizin için todoları oluşturacak</Text>
         </View>
@@ -81,7 +78,7 @@ const AddTodoForm: React.FC<AddTodoFormProps> = ({
           style={styles.textInput}
           placeholder="Todo başlığını girin..."
           value={title}
-          onChangeText={onTitleChange}
+          onChangeText={setTitle}
           placeholderTextColor={Colors.textTertiary}
         />
       </View>
@@ -92,7 +89,7 @@ const AddTodoForm: React.FC<AddTodoFormProps> = ({
           style={[styles.textInput, styles.multilineInput]}
           placeholder="Detaylı açıklama (opsiyonel)..."
           value={description}
-          onChangeText={onDescriptionChange}
+          onChangeText={setDescription}
           multiline
           numberOfLines={3}
           placeholderTextColor={Colors.textTertiary}
@@ -114,7 +111,7 @@ const AddTodoForm: React.FC<AddTodoFormProps> = ({
                     backgroundColor: priority === priorityOption ? getPriorityColor(priorityOption) : Colors.background,
                   },
                 ]}
-                onPress={() => onPriorityChange(priorityOption)}
+                onPress={() =>setPriority(priorityOption)}
                 activeOpacity={0.8}
               >
                 <Text
@@ -139,7 +136,7 @@ const AddTodoForm: React.FC<AddTodoFormProps> = ({
               <TouchableOpacity
                 key={categoryOption}
                 style={[styles.categoryOption, category === categoryOption && styles.selectedCategoryOption]}
-                onPress={() => onCategoryChange(categoryOption)}
+                onPress={() => setCategory(categoryOption)}
                 activeOpacity={0.8}
               >
                 <Text

@@ -34,15 +34,18 @@ export default function TodoScreen() {
     deleteTodo,
     toggleTodo,
     getTodosByDate,
+    category,
+    setCategory,
+    description,
+    setDescription,
+    inputText,
+    setInputText,
+    title,
+    setTitle,
+    priority,
+    setPriority,
   } = useTodoStore();
 
-  const [inputText, setInputText] = useState("");
-  const [manualTitle, setManualTitle] = useState("");
-  const [manualDescription, setManualDescription] = useState("");
-  const [manualPriority, setManualPriority] = useState<
-    "high" | "medium" | "low"
-  >("medium");
-  const [manualCategory, setManualCategory] = useState("personal");
   const [aiLoading, setAiLoading] = useState(false);
   const [filterCategory, setFilterCategory] = useState<string>("all");
   const [filterPriority, setFilterPriority] = useState<string>("all");
@@ -89,10 +92,10 @@ export default function TodoScreen() {
 
   const resetForm = () => {
     setInputText("");
-    setManualTitle("");
-    setManualDescription("");
-    setManualPriority("medium");
-    setManualCategory("personal");
+    setTitle("");
+    setDescription("");
+    setPriority("medium");
+    setCategory("personal");
   };
 
   const handleAddAITodos = async () => {
@@ -147,17 +150,17 @@ export default function TodoScreen() {
   };
 
   const handleAddManualTodo = async () => {
-    if (!manualTitle.trim()) {
+    if (!title.trim()) {
       Alert.alert("Uyarı", "Lütfen todo başlığı girin.");
       return;
     }
 
     const newTodo: Todo = {
       id: Date.now().toString() + Math.random().toString(),
-      title: manualTitle,
-      description: manualDescription || undefined,
-      priority: manualPriority,
-      category: manualCategory,
+      title: title,
+      description: description || undefined,
+      priority: priority,
+      category: category,
       completed: false,
       createdAt: new Date(),
       dueDate: new Date(selectedDate),
@@ -272,16 +275,6 @@ export default function TodoScreen() {
         ref={addBottomSheetRef}
         addMode={addMode}
         onModeChange={setAddMode}
-        inputText={inputText}
-        onInputTextChange={setInputText}
-        title={manualTitle}
-        onTitleChange={setManualTitle}
-        description={manualDescription}
-        onDescriptionChange={setManualDescription}
-        priority={manualPriority}
-        onPriorityChange={setManualPriority}
-        category={manualCategory}
-        onCategoryChange={setManualCategory}
         loading={aiLoading}
         onSubmit={handleSubmit}
         onClose={handleCloseAddSheet}

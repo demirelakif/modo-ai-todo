@@ -43,8 +43,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "583c53ec-7cda-4302-9298-ccf85e63eecd"
+        "projectId": "a4c441a6-2685-4ce7-b0a3-5a4c458d8afe"
       }
-    }
+    },
+    "owner": "demirelakif"
   }
 }

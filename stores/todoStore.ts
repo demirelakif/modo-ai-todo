@@ -1,3 +1,7 @@
+import {
+  cancelTodoNotification,
+  scheduleTodoNotification,
+} from "@/services/notificationService";
 import { loadTodos, saveTodos } from "@/services/storageService";
 import type { Todo } from "@/types/todo";
 import { create } from "zustand";
@@ -86,12 +90,20 @@ export const useTodoStore = create<TodoStore>()(
         return priorityOrder[b.priority] - priorityOrder[a.priority];
       });
 
+      for (const todo of newTodos) {
+        await scheduleTodoNotification(todo);
+      }
+
       set({ todos: allTodos });
       await saveTodos(allTodos);
     },
 
     updateTodo: async (id: string, updates: Partial<Todo>) => {
       const { todos } = get();
+      const oldTodo = todos.find((t) => t.id === id);
+      if (oldTodo) {
+        await cancelTodoNotification(oldTodo.id); // Eski bildirimi iptal et
+      }
       const updatedTodos = todos.map((todo) =>
         todo.id === id ? { ...todo, ...updates } : todo
       );
@@ -101,6 +113,9 @@ export const useTodoStore = create<TodoStore>()(
 
       // Update goal progress if todo is linked to a goal
       const updatedTodo = updatedTodos.find((t) => t.id === id);
+      if (updatedTodo) {
+        await scheduleTodoNotification(updatedTodo);
+      }
       if (updatedTodo?.goalId) {
         updateGoalProgressFromTodos(updatedTodo.goalId, updatedTodos);
       }
@@ -114,6 +129,9 @@ export const useTodoStore = create<TodoStore>()(
       set({ todos: filteredTodos });
       await saveTodos(filteredTodos);
 
+      if (todoToDelete) {
+        await cancelTodoNotification(todoToDelete.id);
+      }
       // Update goal progress if todo was linked to a goal
       if (todoToDelete?.goalId) {
         updateGoalProgressFromTodos(todoToDelete.goalId, filteredTodos);

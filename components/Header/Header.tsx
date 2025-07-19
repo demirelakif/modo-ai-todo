@@ -4,7 +4,7 @@ import { loadTodos } from '@/services/storageService'
 import FontAwesome from '@expo/vector-icons/FontAwesome'
 import { usePathname, useRouter } from 'expo-router'
 import React from 'react'
-import { StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Image, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 
 interface HeaderProps {
   title?: string
@@ -64,10 +64,10 @@ const Header: React.FC<HeaderProps> = ({
         <View style={[styles.titleContainer]}>
           {isMainTitle ? (
             <View style={styles.logoContainer}>
-              <Text style={[styles.title, styles.mainTitle]}>
-                <Text style={{ color: Colors.accent }}>Mo</Text>
-                <Text style={{ color: Colors.textSecondary }}>DO</Text>
-              </Text>
+              <Image
+                source={require('@/assets/icons/icon-png.png')}
+                style={{ width: 160,height:64, marginRight: SPACING.sm,opacity:0.7 }}
+              />
             </View>
           ) : (
             <Text style={styles.title}>{displayTitle}</Text>

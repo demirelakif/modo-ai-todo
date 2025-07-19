@@ -1,38 +1,44 @@
-"use client"
+"use client";
 
-import AddGoalBottomSheet from "@/components/BottomSheets/AddGoalBottomSheet"
-import LargeMainButton from "@/components/Buttons/LargeMainButton"
-import { GoalSummaryWidget } from "@/components/Goal/GoalSummaryWidget"
-import Header from "@/components/Header/Header"
-import { TodoSummaryWidget } from "@/components/Todo/TodoSummary"
-import MotivationalQuote from "@/components/Views/MotivationalQuote/MotivationalQuote"
-import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants"
-import { Colors } from "@/constants/Colors"
-import { useGoalStore } from "@/stores/goalStore"
-import { useTodoStore } from "@/stores/todoStore"
-import FontAwesome from "@expo/vector-icons/FontAwesome"
-import type { BottomSheetModal } from "@gorhom/bottom-sheet"
-import { useRouter } from "expo-router"
-import { useCallback, useRef } from "react"
-import { ScrollView, StyleSheet, Text, View } from "react-native"
+import AddGoalBottomSheet from "@/components/BottomSheets/AddGoalBottomSheet";
+import LargeMainButton from "@/components/Buttons/LargeMainButton";
+import { GoalSummaryWidget } from "@/components/Goal/GoalSummaryWidget";
+import Header from "@/components/Header/Header";
+import { TodoSummaryWidget } from "@/components/Todo/TodoSummary";
+import MotivationalQuote from "@/components/Views/MotivationalQuote/MotivationalQuote";
+import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants";
+import { Colors } from "@/constants/Colors";
+import { requestNotificationPermissions } from "@/services/notificationService";
+import { useGoalStore } from "@/stores/goalStore";
+import { useTodoStore } from "@/stores/todoStore";
+import FontAwesome from "@expo/vector-icons/FontAwesome";
+import type { BottomSheetModal } from "@gorhom/bottom-sheet";
+import { useRouter } from "expo-router";
+import { useCallback, useEffect, useRef } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 export default function HomeScreen() {
-  const router = useRouter()
-  const addGoalBottomSheetRef = useRef<BottomSheetModal>(null)
+  const router = useRouter();
 
-  const { getGoalSummary, getActiveGoals } = useGoalStore()
-  const { getTodoSummary } = useTodoStore()
+  useEffect(() => {
+    requestNotificationPermissions();
+  }, []);
 
-  const goalSummary = getGoalSummary()
-  const todoSummary = getTodoSummary()
-  const activeGoals = getActiveGoals()
+  const addGoalBottomSheetRef = useRef<BottomSheetModal>(null);
 
-  const currentHour = new Date().getHours()
+  const { getGoalSummary, getActiveGoals } = useGoalStore();
+  const { getTodoSummary } = useTodoStore();
+
+  const goalSummary = getGoalSummary();
+  const todoSummary = getTodoSummary();
+  const activeGoals = getActiveGoals();
+
+  const currentHour = new Date().getHours();
   const getGreeting = () => {
-    if (currentHour < 12) return "Günaydın! ☀️"
-    if (currentHour < 18) return "İyi günler! 🌤️"
-    return "İyi akşamlar! 🌙"
-  }
+    if (currentHour < 12) return "Günaydın! ☀️";
+    if (currentHour < 18) return "İyi günler! 🌤️";
+    return "İyi akşamlar! 🌙";
+  };
 
   const getCurrentDate = () => {
     return new Date().toLocaleDateString("tr-TR", {
@@ -40,27 +46,27 @@ export default function HomeScreen() {
       year: "numeric",
       month: "long",
       day: "numeric",
-    })
-  }
+    });
+  };
 
   const handleOpenAddGoal = useCallback(() => {
-    addGoalBottomSheetRef.current?.present()
-  }, [])
+    addGoalBottomSheetRef.current?.present();
+  }, []);
 
   const handleCloseAddGoal = useCallback(() => {
-    addGoalBottomSheetRef.current?.dismiss()
-  }, [])
+    addGoalBottomSheetRef.current?.dismiss();
+  }, []);
 
   // Calculate streak (consecutive days with completed todos)
   const getStreak = () => {
     // This is a simplified calculation - you might want to implement proper streak logic
-    return Math.min(todoSummary.completed, 7)
-  }
+    return Math.min(todoSummary.completed, 7);
+  };
 
   // Calculate total achievements (completed goals + completed todos)
   const getTotalAchievements = () => {
-    return goalSummary.completed + Math.floor(todoSummary.completed / 5) // 5 todos = 1 achievement
-  }
+    return goalSummary.completed + Math.floor(todoSummary.completed / 5); // 5 todos = 1 achievement
+  };
 
   return (
     <View style={styles.container}>
@@ -102,7 +108,12 @@ export default function HomeScreen() {
               title="Todo Listesi"
               variant="primary"
             />
-            <LargeMainButton onPress={handleOpenAddGoal} iconName="bullseye" title="Hedef Ekle" variant="secondary" />
+            <LargeMainButton
+              onPress={handleOpenAddGoal}
+              iconName="bullseye"
+              title="Hedef Ekle"
+              variant="secondary"
+            />
           </View>
         </View>
 
@@ -147,23 +158,37 @@ export default function HomeScreen() {
                     <Text style={styles.goalPreviewTitle} numberOfLines={1}>
                       {goal.title}
                     </Text>
-                    <Text style={styles.goalPreviewProgress}>{goal.progress}%</Text>
+                    <Text style={styles.goalPreviewProgress}>
+                      {goal.progress}%
+                    </Text>
                   </View>
                   <View style={styles.goalPreviewProgressBar}>
-                    <View style={[styles.goalPreviewProgressFill, { width: `${goal.progress}%` }]} />
+                    <View
+                      style={[
+                        styles.goalPreviewProgressFill,
+                        { width: `${goal.progress}%` },
+                      ]}
+                    />
                   </View>
                 </View>
               ))}
-              {activeGoals.length > 2 && <Text style={styles.moreGoalsText}>+{activeGoals.length - 2} hedef daha</Text>}
+              {activeGoals.length > 2 && (
+                <Text style={styles.moreGoalsText}>
+                  +{activeGoals.length - 2} hedef daha
+                </Text>
+              )}
             </View>
           </View>
         )}
       </ScrollView>
 
       {/* Add Goal Bottom Sheet */}
-      <AddGoalBottomSheet ref={addGoalBottomSheetRef} onClose={handleCloseAddGoal} />
+      <AddGoalBottomSheet
+        ref={addGoalBottomSheetRef}
+        onClose={handleCloseAddGoal}
+      />
     </View>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -316,4 +341,4 @@ const styles = StyleSheet.create({
     fontStyle: "italic",
     marginTop: SPACING.sm,
   },
-})
+});

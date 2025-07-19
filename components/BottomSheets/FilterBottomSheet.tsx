@@ -46,26 +46,41 @@ const FilterBottomSheet = forwardRef<BottomSheetModal, FilterBottomSheetProps>(
       onSelect: (item: string) => void
     ) => (
       <View style={styles.filterGrid}>
-        {items.map((item) => (
-          <TouchableOpacity
-            key={item}
-            style={[
-              styles.filterChip,
-              selectedItem === item && styles.activeFilterChip,
-            ]}
-            onPress={() => onSelect(item)}
-            activeOpacity={0.8}
-          >
-            <Text
+        {items.map((item) => {
+          const itemTranslations: Record<string, string> = {
+            all: "Tümü",
+            work: "İş",
+            personal: "Kişisel",
+            health: "Sağlık",
+            study: "Eğitim",
+            shopping: "Alışveriş",
+            other: "Diğer",
+            high: "Yüksek",
+            medium: "Orta",
+            low: "Düşük",
+          };
+          const translatedItem = itemTranslations[item] ?? item;
+          return (
+            <TouchableOpacity
+              key={item}
               style={[
-                styles.filterChipText,
-                selectedItem === item && styles.activeFilterChipText,
+                styles.filterChip,
+                selectedItem === item && styles.activeFilterChip,
               ]}
+              onPress={() => onSelect(item)}
+              activeOpacity={0.8}
             >
-              {item === "all" ? "Tümü" : item}
-            </Text>
-          </TouchableOpacity>
-        ))}
+              <Text
+                style={[
+                  styles.filterChipText,
+                  selectedItem === item && styles.activeFilterChipText,
+                ]}
+              >
+                {translatedItem}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
     );
 
@@ -114,10 +129,7 @@ const FilterBottomSheet = forwardRef<BottomSheetModal, FilterBottomSheetProps>(
         index={1}
         snapPoints={snapPoints}
         backgroundStyle={styles.bottomSheetBackground}
-        enablePanDownToClose={true}
-        enableDismissOnClose={true}
-        enableHandlePanningGesture={false}
-        enableContentPanningGesture={false}
+        enableDynamicSizing={false}
         backdropComponent={renderBackdrop}
         keyboardBehavior="interactive"
         keyboardBlurBehavior="restore"

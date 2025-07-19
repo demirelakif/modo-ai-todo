@@ -115,14 +115,11 @@ const AddGoalBottomSheet = forwardRef<
   return (
     <BottomSheetModal
       ref={ref}
-      index={1}
+      index={0}
       snapPoints={snapPoints}
       backgroundStyle={styles.bottomSheetBackground}
       handleIndicatorStyle={styles.bottomSheetIndicator}
-      enablePanDownToClose={true}
-      enableDismissOnClose={true}
-      enableHandlePanningGesture={false}
-      enableContentPanningGesture={false}
+      enableDynamicSizing={false}
       backdropComponent={renderBackdrop}
       footerComponent={renderFooter}
       keyboardBehavior="interactive"

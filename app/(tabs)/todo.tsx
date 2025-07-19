@@ -22,11 +22,10 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function TodoScreen() {
   const {
-    todos,
-    loading,
     initializeTodos,
     addTodo,
     addTodos,
@@ -46,6 +45,7 @@ export default function TodoScreen() {
     setPriority,
   } = useTodoStore();
 
+  const insets = useSafeAreaInsets();
   const [aiLoading, setAiLoading] = useState(false);
   const [filterCategory, setFilterCategory] = useState<string>("all");
   const [filterPriority, setFilterPriority] = useState<string>("all");
@@ -249,7 +249,7 @@ export default function TodoScreen() {
           data={getFilteredTodos()}
           renderItem={renderTodoItem}
           keyExtractor={(item) => item.id}
-          style={styles.todoList}
+          style={[styles.todoList, { paddingBottom: insets.bottom }]}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             <View style={styles.emptyState}>

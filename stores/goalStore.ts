@@ -1,3 +1,4 @@
+import posthog from "@/lib/posthog";
 import {
   cancelGoalNotifications,
   scheduleGoalNotification,
@@ -135,6 +136,14 @@ export const useGoalStore = create<GoalStore>()(
 
       set({ goals: newGoals });
       await saveGoals(newGoals);
+      posthog.capture("goal_added", {
+        goal_id: goal.id,
+        title: goal.title,
+        motivation: goal.motivation,
+        dueDate: goal.dueDate?.toISOString() ?? "",
+        category: goal.category,
+        total_todos: goal.totalTodos ?? 0,
+      });
       await scheduleGoalNotification(goal);
     },
 
@@ -152,6 +161,17 @@ export const useGoalStore = create<GoalStore>()(
       await saveGoals(updatedGoals);
 
       const updatedGoal = updatedGoals.find((g) => g.id === id);
+
+      if (updatedGoal) {
+        posthog.capture("goal_updated", {
+          goal_id: updatedGoal.id,
+          title: updatedGoal.title,
+          completed: updatedGoal.completed,
+          progress: updatedGoal.progress,
+          updates: Object.keys(updates),
+        });
+      }
+
       if (updatedGoal) {
         await scheduleGoalNotification(updatedGoal);
       }
@@ -170,6 +190,12 @@ export const useGoalStore = create<GoalStore>()(
 
       set({ goals: filteredGoals });
       await saveGoals(filteredGoals);
+      if (goalToDelete) {
+        posthog.capture("goal_deleted", {
+          goal_id: goalToDelete.id,
+          title: goalToDelete.title,
+        });
+      }
     },
 
     toggleGoal: async (id: string) => {
@@ -186,6 +212,14 @@ export const useGoalStore = create<GoalStore>()(
 
       set({ goals: updatedGoals });
       await saveGoals(updatedGoals);
+      const toggledGoal = updatedGoals.find((g) => g.id === id);
+      if (toggledGoal) {
+        posthog.capture("goal_toggled", {
+          goal_id: toggledGoal.id,
+          title: toggledGoal.title,
+          completed: toggledGoal.completed,
+        });
+      }
     },
 
     updateGoalProgress: async (
@@ -211,6 +245,12 @@ export const useGoalStore = create<GoalStore>()(
 
       set({ goals: updatedGoals });
       await saveGoals(updatedGoals);
+      posthog.capture("goal_progress_updated", {
+        goal_id: goalId,
+        new_progress: newProgress,
+        completed_todos: completedTodos,
+        total_todos: totalTodos,
+      });
 
       // Check for milestone achievements
       await checkAndAwardMilestones(goalId, newProgress);
@@ -253,6 +293,13 @@ export const useGoalStore = create<GoalStore>()(
           };
 
           newAchievements.push(achievement);
+
+          posthog.capture("milestone_achieved", {
+            goal_id: goalId,
+            milestone_percentage: milestone.percentage,
+            milestone_title: milestone.title,
+            goal_title: goal.title,
+          });
 
           set({ goals: updatedGoals });
           await saveGoals(updatedGoals);

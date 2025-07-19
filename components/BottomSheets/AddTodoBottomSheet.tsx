@@ -1,6 +1,7 @@
 "use client";
-
 import AddTodoForm from "@/components/Todo/AddTodoForm";
+import type React from "react";
+
 import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants";
 import { Colors } from "@/constants/Colors";
 import { useKeyboardVisible } from "@/hooks/useKeyboardVisible";
@@ -15,12 +16,14 @@ import {
 import { forwardRef, useMemo } from "react";
 import {
   ActivityIndicator,
+  Keyboard,
   StyleSheet,
   Text,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   View,
 } from "react-native";
-
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 interface AddTodoBottomSheetProps {
   addMode: "ai" | "manual";
   onModeChange: (mode: "ai" | "manual") => void;
@@ -32,94 +35,86 @@ interface AddTodoBottomSheetProps {
 const AddTodoBottomSheet = forwardRef<
   BottomSheetModal,
   AddTodoBottomSheetProps
->(
-  (
-    {
-      addMode,
-      onModeChange,
-      loading,
-      onSubmit,
-      onClose,
-    },
-    ref
-  ) => {
-    const isKeyboardVisible = useKeyboardVisible();
+>(({ addMode, onModeChange, loading, onSubmit, onClose }, ref) => {
+  const isKeyboardVisible = useKeyboardVisible();
+  const insets = useSafeAreaInsets();
 
-    // Fixed snap points - no resizing allowed
-    const snapPoints = useMemo(() => {
-      return addMode === "ai" ? ["82%"] : ["95%"];
-    }, [addMode]);
+  // Fixed snap points - no resizing allowed
+  const snapPoints = useMemo(() => {
+    return addMode === "ai" ? ["88%"] : ["95%"];
+  }, [addMode]);
 
-    const renderFooter = (props: any) => (
-      <BottomSheetFooter {...props} bottomInset={isKeyboardVisible ? 0 : 16}>
-        <View
-          style={[
-            styles.footerContainer,
-            isKeyboardVisible && styles.keyboardFooterContainer,
-          ]}
-        >
-          <TouchableOpacity
-            style={styles.cancelButton}
-            onPress={onClose}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.cancelButtonText}>İptal</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.createButton, loading && styles.disabledButton]}
-            onPress={onSubmit}
-            disabled={loading}
-            activeOpacity={0.8}
-          >
-            {loading ? (
-              <ActivityIndicator color={Colors.white} size="small" />
-            ) : (
-              <>
-                <FontAwesome
-                  name={addMode === "ai" ? "magic" : "plus"}
-                  size={16}
-                  color={Colors.white}
-                />
-                <Text style={styles.createButtonText}>
-                  {addMode === "ai" ? "AI ile Oluştur" : "Todo Ekle"}
-                </Text>
-              </>
-            )}
-          </TouchableOpacity>
-        </View>
-      </BottomSheetFooter>
-    );
-
-    AddTodoBottomSheet.displayName = "AddTodoBottomSheet";
-
-    const renderBackdrop = (
-      props: React.ComponentProps<typeof BottomSheetBackdrop>
-    ) => (
-      <BottomSheetBackdrop
-        {...props}
-        disappearsOnIndex={-1}
-        appearsOnIndex={0}
-        pressBehavior="close" // Backdrop'a tıklayınca kapanır
-      />
-    );
-
-    return (
-      <BottomSheetModal
-        ref={ref}
-        index={1}
-        snapPoints={snapPoints}
-        backgroundStyle={styles.bottomSheetBackground}
-        handleIndicatorStyle={styles.bottomSheetIndicator}
-        enablePanDownToClose={true}
-        enableDismissOnClose={true}
-        enableHandlePanningGesture={false}
-        enableContentPanningGesture={false}
-        footerComponent={renderFooter}
-        backdropComponent={renderBackdrop}
-        keyboardBehavior="interactive"
-        keyboardBlurBehavior="restore"
-        android_keyboardInputMode="adjustResize"
+  const renderFooter = (props: any) => (
+    <BottomSheetFooter
+      {...props}
+      bottomInset={isKeyboardVisible ? 0 : insets.bottom + SPACING.md}
+    >
+      <View
+        style={[
+          styles.footerContainer,
+          isKeyboardVisible && styles.keyboardFooterContainer,
+        ]}
       >
+        <TouchableOpacity
+          style={styles.cancelButton}
+          onPress={onClose}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.cancelButtonText}>İptal</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.createButton, loading && styles.disabledButton]}
+          onPress={onSubmit}
+          disabled={loading}
+          activeOpacity={0.8}
+        >
+          {loading ? (
+            <ActivityIndicator color={Colors.white} size="small" />
+          ) : (
+            <>
+              <FontAwesome
+                name={addMode === "ai" ? "magic" : "plus"}
+                size={16}
+                color={Colors.white}
+              />
+              <Text style={styles.createButtonText}>
+                {addMode === "ai" ? "AI ile Oluştur" : "Todo Ekle"}
+              </Text>
+            </>
+          )}
+        </TouchableOpacity>
+      </View>
+    </BottomSheetFooter>
+  );
+
+  AddTodoBottomSheet.displayName = "AddTodoBottomSheet";
+
+  const renderBackdrop = (
+    props: React.ComponentProps<typeof BottomSheetBackdrop>
+  ) => (
+    <BottomSheetBackdrop
+      {...props}
+      disappearsOnIndex={-1}
+      appearsOnIndex={0}
+      pressBehavior="close" // Backdrop'a tıklayınca kapanır
+    />
+  );
+console.log("snapPoints:", snapPoints); // ["88%"] yazmalı
+  return (
+    <BottomSheetModal
+      ref={ref}
+      index={0}
+      snapPoints={snapPoints}
+      backgroundStyle={styles.bottomSheetBackground}
+      handleIndicatorStyle={styles.bottomSheetIndicator}
+      enableDynamicSizing={false}
+      footerComponent={renderFooter}
+      backdropComponent={renderBackdrop}
+      keyboardBehavior="interactive"
+      keyboardBlurBehavior="restore"
+      android_keyboardInputMode="adjustResize"
+    >
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
         <BottomSheetView style={styles.container}>
           <View style={styles.header}>
             <Text style={styles.title}>Yeni Todo Oluştur</Text>
@@ -131,7 +126,6 @@ const AddTodoBottomSheet = forwardRef<
               />
             </TouchableOpacity>
           </View>
-
           <View style={styles.modeSelector}>
             <TouchableOpacity
               style={[
@@ -155,7 +149,6 @@ const AddTodoBottomSheet = forwardRef<
                 AI ile Oluştur
               </Text>
             </TouchableOpacity>
-
             <TouchableOpacity
               style={[
                 styles.modeButton,
@@ -179,7 +172,6 @@ const AddTodoBottomSheet = forwardRef<
               </Text>
             </TouchableOpacity>
           </View>
-
           <BottomSheetScrollView
             contentContainerStyle={[
               styles.scrollContent,
@@ -190,13 +182,24 @@ const AddTodoBottomSheet = forwardRef<
           >
             <AddTodoForm
               mode={addMode}
+              // Bu props'lar AddTodoForm'a geçirilmediği için kaldırıldı
+              // inputText={inputText}
+              // onInputTextChange={onInputTextChange}
+              // title={title}
+              // onTitleChange={onTitleChange}
+              // description={description}
+              // onDescriptionChange={onDescriptionChange}
+              // priority={priority}
+              // onPriorityChange={onPriorityChange}
+              // category={category}
+              // onCategoryChange={onCategoryChange}
             />
           </BottomSheetScrollView>
         </BottomSheetView>
-      </BottomSheetModal>
-    );
-  }
-);
+      </TouchableWithoutFeedback>
+    </BottomSheetModal>
+  );
+});
 
 const styles = StyleSheet.create({
   container: {

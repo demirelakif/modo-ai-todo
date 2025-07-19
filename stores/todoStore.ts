@@ -1,3 +1,4 @@
+import posthog from "@/lib/posthog";
 import {
   cancelTodoNotification,
   scheduleTodoNotification,
@@ -81,6 +82,13 @@ export const useTodoStore = create<TodoStore>()(
 
       set({ todos: newTodos });
       await saveTodos(newTodos);
+      posthog.capture("todo_added", {
+        todo_id: todo.id,
+        title: todo.title,
+        priority: todo.priority,
+        category: todo.category,
+        goal_id: todo.goalId ?? "",
+      });
     },
 
     addTodos: async (newTodos: Todo[]) => {
@@ -96,6 +104,15 @@ export const useTodoStore = create<TodoStore>()(
 
       set({ todos: allTodos });
       await saveTodos(allTodos);
+      for (const todo of newTodos) {
+        posthog.capture("todo_added", {
+          todo_id: todo.id,
+          title: todo.title,
+          priority: todo.priority,
+          category: todo.category,
+          goal_id: todo.goalId ?? "",
+        });
+      }
     },
 
     updateTodo: async (id: string, updates: Partial<Todo>) => {
@@ -113,6 +130,19 @@ export const useTodoStore = create<TodoStore>()(
 
       // Update goal progress if todo is linked to a goal
       const updatedTodo = updatedTodos.find((t) => t.id === id);
+
+      if (updatedTodo) {
+        posthog.capture("todo_updated", {
+          todo_id: updatedTodo.id,
+          title: updatedTodo.title,
+          priority: updatedTodo.priority,
+          category: updatedTodo.category,
+          completed: updatedTodo.completed,
+          goal_id: updatedTodo.goalId ?? "",
+          updates: Object.keys(updates),
+        });
+      }
+
       if (updatedTodo) {
         await scheduleTodoNotification(updatedTodo);
       }
@@ -128,6 +158,16 @@ export const useTodoStore = create<TodoStore>()(
 
       set({ todos: filteredTodos });
       await saveTodos(filteredTodos);
+
+      if (todoToDelete) {
+        posthog.capture("todo_deleted", {
+          todo_id: todoToDelete.id,
+          title: todoToDelete.title,
+          priority: todoToDelete.priority,
+          category: todoToDelete.category,
+          goal_id: todoToDelete.goalId ?? "",
+        });
+      }
 
       if (todoToDelete) {
         await cancelTodoNotification(todoToDelete.id);
@@ -149,6 +189,15 @@ export const useTodoStore = create<TodoStore>()(
 
       // Update goal progress if todo is linked to a goal
       const toggledTodo = updatedTodos.find((t) => t.id === id);
+
+      if (toggledTodo) {
+        posthog.capture("todo_toggled", {
+          todo_id: toggledTodo.id,
+          title: toggledTodo.title,
+          completed: toggledTodo.completed,
+          goal_id: toggledTodo.goalId ?? "",
+        });
+      }
       if (toggledTodo?.goalId) {
         updateGoalProgressFromTodos(toggledTodo.goalId, updatedTodos);
       }

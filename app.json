@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "modo-ai-todo",
+    "name": "Modo - AI Todo",
     "slug": "modo-ai-todo",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -26,18 +26,31 @@
     },
     "plugins": [
       "expo-router",
-      ["expo-notifications"],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icons/icon-png.png",
+          "color": "#ffffff",
+          "defaultChannel": "default",
+          "sounds": ["./assets/sounds/notification-1.wav"],
+          "enableBackgroundRemoteNotifications": false
+        }
+      ],
       [
         "expo-splash-screen",
         {
-          "image": "./assets/icons/logo-splash.jpg",
-          "imageWidth": 200,
-          "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#232323",
+          "image": "./assets/icons/logo-png.png",
+          "dark": {
+            "image": "./assets/images/splash-icon-dark.png",
+            "backgroundColor": "#000000"
+          },
+          "imageWidth": 200
         }
       ],
       "expo-font",
-      "expo-notifications"
+      "expo-notifications",
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true

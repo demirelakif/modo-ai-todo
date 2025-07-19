@@ -110,7 +110,8 @@ Sadece aşağıdaki formatta yanıt ver. Başka açıklama ya da açıklayıcı 
     } catch (parseError) {
       console.error("JSON parse error:", parseError, "Raw text:", text);
       // Fallback: Her çalışma gününe 2 görev
-      const fallbackTodos: ParsedGoalTodo[] | PromiseLike<ParsedGoalTodo[]> = [];
+      const fallbackTodos: ParsedGoalTodo[] | PromiseLike<ParsedGoalTodo[]> =
+        [];
       workingDays.forEach((date, index) => {
         const dayProgress = (index + 1) / workingDays.length;
 

@@ -1,17 +1,25 @@
-"use client"
+"use client";
 
-import AddGoalBottomSheet from "@/components/BottomSheets/AddGoalBottomSheet"
-import GoalCard from "@/components/Goal/GoalCard"
-import Header from "@/components/Header/Header"
-import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants"
-import { Colors } from "@/constants/Colors"
-import { generateMotivationalMessage } from "@/services/goalAiService"
-import { useGoalStore } from "@/stores/goalStore"
-import type { Goal } from "@/types/goal"
-import FontAwesome from "@expo/vector-icons/FontAwesome"
-import type { BottomSheetModal } from "@gorhom/bottom-sheet"
-import { useCallback, useEffect, useRef, useState } from "react"
-import { Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import AddGoalBottomSheet from "@/components/BottomSheets/AddGoalBottomSheet";
+import GoalCard from "@/components/Goal/GoalCard";
+import Header from "@/components/Header/Header";
+import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants";
+import { Colors } from "@/constants/Colors";
+import { generateMotivationalMessage } from "@/services/goalAiService";
+import { useGoalStore } from "@/stores/goalStore";
+import type { Goal } from "@/types/goal";
+import FontAwesome from "@expo/vector-icons/FontAwesome";
+import type { BottomSheetModal } from "@gorhom/bottom-sheet";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Alert,
+  FlatList,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function GoalsScreen() {
   const {
@@ -26,44 +34,53 @@ export default function GoalsScreen() {
     getCompletedGoals,
     getOverdueGoals,
     getGoalSummary,
-  } = useGoalStore()
+  } = useGoalStore();
 
-  const [filterType, setFilterType] = useState<"all" | "active" | "completed" | "overdue">("all")
-  const [motivationalMessage, setMotivationalMessage] = useState("")
-  const [editingGoal, setEditingGoal] = useState<Goal | null>(null)
+  const [filterType, setFilterType] = useState<
+    "all" | "active" | "completed" | "overdue"
+  >("all");
+  const [motivationalMessage, setMotivationalMessage] = useState("");
+  const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
+  const insets = useSafeAreaInsets();
 
   // Bottom Sheet refs
-  const addGoalBottomSheetRef = useRef<BottomSheetModal>(null)
+  const addGoalBottomSheetRef = useRef<BottomSheetModal>(null);
 
   useEffect(() => {
-    initializeGoals()
-  }, [initializeGoals])
+    initializeGoals();
+  }, [initializeGoals]);
 
   useEffect(() => {
     // Generate motivational message for active goals
-    const activeGoals = getActiveGoals()
+    const activeGoals = getActiveGoals();
     if (activeGoals.length > 0) {
-      const randomGoal = activeGoals[Math.floor(Math.random() * activeGoals.length)]
-      generateMotivationalMessage(randomGoal.title, randomGoal.progress).then(setMotivationalMessage)
+      const randomGoal =
+        activeGoals[Math.floor(Math.random() * activeGoals.length)];
+      generateMotivationalMessage(randomGoal.title, randomGoal.progress).then(
+        setMotivationalMessage
+      );
     }
-  }, [goals])
+  }, [goals]);
 
   const handleOpenAddGoal = useCallback(() => {
-    addGoalBottomSheetRef.current?.present()
-  }, [])
+    addGoalBottomSheetRef.current?.present();
+  }, []);
 
   const handleCloseAddGoal = useCallback(() => {
-    addGoalBottomSheetRef.current?.dismiss()
-  }, [])
+    addGoalBottomSheetRef.current?.dismiss();
+  }, []);
 
   const handleGoalPress = (goal: Goal) => {
     // Navigate to goal detail page (to be implemented)
-    Alert.alert("Hedef Detayı", `${goal.title} detay sayfası yakında eklenecek.`)
-  }
+    Alert.alert(
+      "Hedef Detayı",
+      `${goal.title} detay sayfası yakında eklenecek.`
+    );
+  };
 
   const handleToggleGoal = async (goalId: string) => {
-    await toggleGoal(goalId)
-  }
+    await toggleGoal(goalId);
+  };
 
   const handleDeleteGoal = async (goalId: string) => {
     Alert.alert("Hedef Sil", "Bu hedefi silmek istediğinizden emin misiniz?", [
@@ -73,23 +90,23 @@ export default function GoalsScreen() {
         style: "destructive",
         onPress: () => deleteGoal(goalId),
       },
-    ])
-  }
+    ]);
+  };
 
   const getFilteredGoals = () => {
     switch (filterType) {
       case "active":
-        return getActiveGoals()
+        return getActiveGoals();
       case "completed":
-        return getCompletedGoals()
+        return getCompletedGoals();
       case "overdue":
-        return getOverdueGoals()
+        return getOverdueGoals();
       default:
-        return getMainGoals() // Only main goals, not subgoals
+        return getMainGoals(); // Only main goals, not subgoals
     }
-  }
+  };
 
-  const summary = getGoalSummary()
+  const summary = getGoalSummary();
 
   const renderGoalItem = ({ item }: { item: Goal }) => (
     <GoalCard
@@ -98,20 +115,46 @@ export default function GoalsScreen() {
       onToggle={() => handleToggleGoal(item.id)}
       onDelete={() => handleDeleteGoal(item.id)}
     />
-  )
+  );
 
-  const renderFilterButton = (type: typeof filterType, label: string, count: number) => (
+  const renderFilterButton = (
+    type: typeof filterType,
+    label: string,
+    count: number
+  ) => (
     <TouchableOpacity
-      style={[styles.filterButton, filterType === type && styles.activeFilterButton]}
+      style={[
+        styles.filterButton,
+        filterType === type && styles.activeFilterButton,
+      ]}
       onPress={() => setFilterType(type)}
       activeOpacity={0.8}
     >
-      <Text style={[styles.filterButtonText, filterType === type && styles.activeFilterButtonText]}>{label}</Text>
-      <View style={[styles.filterBadge, filterType === type && styles.activeFilterBadge]}>
-        <Text style={[styles.filterBadgeText, filterType === type && styles.activeFilterBadgeText]}>{count}</Text>
+      <Text
+        style={[
+          styles.filterButtonText,
+          filterType === type && styles.activeFilterButtonText,
+        ]}
+      >
+        {label}
+      </Text>
+      <View
+        style={[
+          styles.filterBadge,
+          filterType === type && styles.activeFilterBadge,
+        ]}
+      >
+        <Text
+          style={[
+            styles.filterBadgeText,
+            filterType === type && styles.activeFilterBadgeText,
+          ]}
+        >
+          {count}
+        </Text>
       </View>
     </TouchableOpacity>
-  )
+  );
 
   return (
     <View style={styles.container}>
@@ -148,7 +191,11 @@ export default function GoalsScreen() {
       {/* Filter Tabs */}
       <View style={styles.filterContainer}>
         {renderFilterButton("all", "Tümü", summary.total)}
-        {renderFilterButton("active", "Aktif", summary.total - summary.completed)}
+        {renderFilterButton(
+          "active",
+          "Aktif",
+          summary.total - summary.completed
+        )}
         {renderFilterButton("completed", "Tamamlanan", summary.completed)}
         {renderFilterButton("overdue", "Geciken", summary.overdue)}
       </View>
@@ -159,23 +206,29 @@ export default function GoalsScreen() {
           data={getFilteredGoals()}
           renderItem={renderGoalItem}
           keyExtractor={(item) => item.id}
-          style={styles.goalsList}
+          style={[styles.goalsList, { paddingBottom: insets.bottom }]}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.goalsListContent}
           ListEmptyComponent={
             <View style={styles.emptyState}>
-              <FontAwesome name="bullseye" size={64} color={Colors.textTertiary} />
+              <FontAwesome
+                name="bullseye"
+                size={64}
+                color={Colors.textTertiary}
+              />
               <Text style={styles.emptyText}>
                 {filterType === "all"
                   ? "Henüz hedef eklenmemiş"
                   : filterType === "active"
-                    ? "Aktif hedef bulunamadı"
-                    : filterType === "completed"
-                      ? "Tamamlanan hedef bulunamadı"
-                      : "Geciken hedef bulunamadı"}
+                  ? "Aktif hedef bulunamadı"
+                  : filterType === "completed"
+                  ? "Tamamlanan hedef bulunamadı"
+                  : "Geciken hedef bulunamadı"}
               </Text>
               <Text style={styles.emptySubText}>
-                {filterType === "all" ? "İlk hedefini ekleyerek başla!" : "Farklı bir filtre deneyin"}
+                {filterType === "all"
+                  ? "İlk hedefini ekleyerek başla!"
+                  : "Farklı bir filtre deneyin"}
               </Text>
             </View>
           }
@@ -183,14 +236,21 @@ export default function GoalsScreen() {
       </View>
 
       {/* Add Goal FAB */}
-      <TouchableOpacity style={styles.fab} onPress={handleOpenAddGoal} activeOpacity={0.8}>
+      <TouchableOpacity
+        style={[styles.fab, { paddingBottom: insets.bottom }]}
+        onPress={handleOpenAddGoal}
+        activeOpacity={0.8}
+      >
         <FontAwesome name="plus" size={24} color={Colors.white} />
       </TouchableOpacity>
 
       {/* Add Goal Bottom Sheet */}
-      <AddGoalBottomSheet ref={addGoalBottomSheetRef} onClose={handleCloseAddGoal} />
+      <AddGoalBottomSheet
+        ref={addGoalBottomSheetRef}
+        onClose={handleCloseAddGoal}
+      />
     </View>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -349,4 +409,4 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 8,
   },
-})
+});

@@ -99,7 +99,6 @@ const AddTodoBottomSheet = forwardRef<
       pressBehavior="close" // Backdrop'a tıklayınca kapanır
     />
   );
-console.log("snapPoints:", snapPoints); // ["88%"] yazmalı
   return (
     <BottomSheetModal
       ref={ref}

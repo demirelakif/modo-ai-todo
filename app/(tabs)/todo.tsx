@@ -249,7 +249,7 @@ export default function TodoScreen() {
           data={getFilteredTodos()}
           renderItem={renderTodoItem}
           keyExtractor={(item) => item.id}
-          style={[styles.todoList, { paddingBottom: insets.bottom }]}
+          style={[styles.todoList, { marginBottom: insets.bottom }]}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             <View style={styles.emptyState}>

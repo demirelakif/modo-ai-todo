@@ -206,7 +206,7 @@ export default function GoalsScreen() {
           data={getFilteredGoals()}
           renderItem={renderGoalItem}
           keyExtractor={(item) => item.id}
-          style={[styles.goalsList, { paddingBottom: insets.bottom }]}
+          style={[styles.goalsList, { marginBottom: insets.bottom }]}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.goalsListContent}
           ListEmptyComponent={

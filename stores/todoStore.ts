@@ -82,6 +82,7 @@ export const useTodoStore = create<TodoStore>()(
 
       set({ todos: newTodos });
       await saveTodos(newTodos);
+      await scheduleTodoNotification(todo);
       posthog.capture("todo_added", {
         todo_id: todo.id,
         title: todo.title,

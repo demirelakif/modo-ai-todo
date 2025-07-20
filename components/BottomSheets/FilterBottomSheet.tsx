@@ -18,6 +18,7 @@ import {
 } from "@gorhom/bottom-sheet";
 import { forwardRef, useMemo } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface FilterBottomSheetProps {
   filterCategory: string;
@@ -39,6 +40,7 @@ const FilterBottomSheet = forwardRef<BottomSheetModal, FilterBottomSheetProps>(
     ref
   ) => {
     const snapPoints = useMemo(() => ["50%", "70%"], []);
+    const insets = useSafeAreaInsets();
 
     const renderFilterChip = (
       items: readonly string[],
@@ -98,7 +100,7 @@ const FilterBottomSheet = forwardRef<BottomSheetModal, FilterBottomSheetProps>(
     const renderHandle = (props: any) => <CustomHandle {...props} />;
 
     const renderFooter = (props: any) => (
-      <BottomSheetFooter {...props} bottomInset={24}>
+      <BottomSheetFooter {...props} bottomInset={insets.bottom}>
         <View style={styles.footerContainer}>
           <TouchableOpacity
             style={styles.applyButton}

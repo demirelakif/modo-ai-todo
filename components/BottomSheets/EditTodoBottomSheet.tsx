@@ -1,51 +1,60 @@
-"use client"
+"use client";
 
 import {
-    BORDER_RADIUS,
-    FONT_SIZES,
-    SPACING,
-    TODO_CATEGORY_OPTIONS,
-    TODO_PRIORITY_OPTIONS,
-} from "@/constants/AppConstants"
-import { Colors } from "@/constants/Colors"
-import type { Todo } from "@/types/todo"
-import FontAwesome from "@expo/vector-icons/FontAwesome"
+  BORDER_RADIUS,
+  FONT_SIZES,
+  SPACING,
+  TODO_CATEGORY_OPTIONS,
+  TODO_PRIORITY_OPTIONS,
+} from "@/constants/AppConstants";
+import { Colors } from "@/constants/Colors";
+import type { Todo } from "@/types/todo";
+import FontAwesome from "@expo/vector-icons/FontAwesome";
 import {
-    BottomSheetFooter,
-    BottomSheetHandle,
-    BottomSheetModal,
-    BottomSheetScrollView,
-    BottomSheetTextInput,
-    BottomSheetView,
-} from "@gorhom/bottom-sheet"
-import { forwardRef, useEffect, useMemo, useState } from "react"
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+  BottomSheetFooter,
+  BottomSheetHandle,
+  BottomSheetModal,
+  BottomSheetScrollView,
+  BottomSheetTextInput,
+  BottomSheetView,
+} from "@gorhom/bottom-sheet";
+import { forwardRef, useEffect, useMemo, useState } from "react";
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 interface EditTodoBottomSheetProps {
-  todo: Todo | null
-  onSave: (updatedTodo: Todo) => void
-  onClose: () => void
+  todo: Todo | null;
+  onSave: (updatedTodo: Todo) => void;
+  onClose: () => void;
 }
 
-const EditTodoBottomSheet = forwardRef<BottomSheetModal, EditTodoBottomSheetProps>(({ todo, onSave, onClose }, ref) => {
-  const [title, setTitle] = useState("")
-  const [description, setDescription] = useState("")
-  const [priority, setPriority] = useState<"high" | "medium" | "low">("medium")
-  const [category, setCategory] = useState("personal")
+const EditTodoBottomSheet = forwardRef<
+  BottomSheetModal,
+  EditTodoBottomSheetProps
+>(({ todo, onSave, onClose }, ref) => {
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [priority, setPriority] = useState<"high" | "medium" | "low">("medium");
+  const [category, setCategory] = useState("personal");
 
-  const snapPoints = useMemo(() => ["70%", "90%"], [])
+  const snapPoints = useMemo(() => ["70%", "90%"], []);
 
   useEffect(() => {
     if (todo) {
-      setTitle(todo.title)
-      setDescription(todo.description || "")
-      setPriority(todo.priority)
-      setCategory(todo.category)
+      setTitle(todo.title);
+      setDescription(todo.description || "");
+      setPriority(todo.priority);
+      setCategory(todo.category);
     }
-  }, [todo])
+  }, [todo]);
 
   const handleSave = () => {
-    if (!todo || !title.trim()) return
+    if (!todo || !title.trim()) return;
 
     const updatedTodo: Todo = {
       ...todo,
@@ -53,24 +62,24 @@ const EditTodoBottomSheet = forwardRef<BottomSheetModal, EditTodoBottomSheetProp
       description: description.trim() || undefined,
       priority,
       category,
-    }
+    };
 
-    onSave(updatedTodo)
-    onClose()
-  }
+    onSave(updatedTodo);
+    onClose();
+  };
 
   const getPriorityColor = (priorityLevel: string) => {
     switch (priorityLevel) {
       case "high":
-        return Colors.highPriority
+        return Colors.highPriority;
       case "medium":
-        return Colors.mediumPriority
+        return Colors.mediumPriority;
       case "low":
-        return Colors.lowPriority
+        return Colors.lowPriority;
       default:
-        return Colors.textSecondary
+        return Colors.textSecondary;
     }
-  }
+  };
 
   const renderHandle = (props: any) => (
     <BottomSheetHandle {...props} style={styles.handle}>
@@ -81,12 +90,16 @@ const EditTodoBottomSheet = forwardRef<BottomSheetModal, EditTodoBottomSheetProp
         </TouchableOpacity>
       </View>
     </BottomSheetHandle>
-  )
+  );
 
   const renderFooter = (props: any) => (
     <BottomSheetFooter {...props} bottomInset={24}>
       <View style={styles.footerContainer}>
-        <TouchableOpacity style={styles.cancelButton} onPress={onClose} activeOpacity={0.8}>
+        <TouchableOpacity
+          style={styles.cancelButton}
+          onPress={onClose}
+          activeOpacity={0.8}
+        >
           <Text style={styles.cancelButtonText}>İptal</Text>
         </TouchableOpacity>
 
@@ -101,9 +114,9 @@ const EditTodoBottomSheet = forwardRef<BottomSheetModal, EditTodoBottomSheetProp
         </TouchableOpacity>
       </View>
     </BottomSheetFooter>
-  )
+  );
 
-  if (!todo) return null
+  if (!todo) return null;
 
   return (
     <BottomSheetModal
@@ -115,7 +128,9 @@ const EditTodoBottomSheet = forwardRef<BottomSheetModal, EditTodoBottomSheetProp
       enableDismissOnClose={true}
       footerComponent={renderFooter}
       handleComponent={renderHandle}
-      backdropComponent={({ style }) => <View style={[style, styles.backdrop]} />}
+      backdropComponent={({ style }) => (
+        <View style={[style, styles.backdrop]} />
+      )}
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"
       android_keyboardInputMode="adjustResize"
@@ -160,10 +175,13 @@ const EditTodoBottomSheet = forwardRef<BottomSheetModal, EditTodoBottomSheetProp
                     key={priorityOption}
                     style={[
                       styles.priorityOption,
-                      priority === priorityOption && styles.selectedPriorityOption,
+                      priority === priorityOption &&
+                        styles.selectedPriorityOption,
                       {
                         backgroundColor:
-                          priority === priorityOption ? getPriorityColor(priorityOption) : Colors.background,
+                          priority === priorityOption
+                            ? getPriorityColor(priorityOption)
+                            : Colors.background,
                       },
                     ]}
                     onPress={() => setPriority(priorityOption)}
@@ -172,7 +190,8 @@ const EditTodoBottomSheet = forwardRef<BottomSheetModal, EditTodoBottomSheetProp
                     <Text
                       style={[
                         styles.priorityOptionText,
-                        priority === priorityOption && styles.selectedPriorityOptionText,
+                        priority === priorityOption &&
+                          styles.selectedPriorityOptionText,
                       ]}
                     >
                       {priorityOption.toUpperCase()}
@@ -190,33 +209,49 @@ const EditTodoBottomSheet = forwardRef<BottomSheetModal, EditTodoBottomSheetProp
                 contentContainerStyle={styles.categoryScrollContainer}
                 style={styles.categoryScrollView}
               >
-                {TODO_CATEGORY_OPTIONS.map((categoryOption) => (
-                  <TouchableOpacity
-                    key={categoryOption}
-                    style={[styles.categoryOption, category === categoryOption && styles.selectedCategoryOption]}
-                    onPress={() => setCategory(categoryOption)}
-                    activeOpacity={0.8}
-                  >
-                    <Text
+                {TODO_CATEGORY_OPTIONS.map((categoryOption) => {
+                  const categoryTranslations: Record<string, string> = {
+                    work: "Çalışma",
+                    personal: "Kişisel",
+                    health: "Sağlık",
+                    study: "Eğitim",
+                    shopping: "Alışveriş",
+                    other: "Diğer",
+                  };
+
+                  return (
+                    <TouchableOpacity
+                      key={categoryOption}
                       style={[
-                        styles.categoryOptionText,
-                        category === categoryOption && styles.selectedCategoryOptionText,
+                        styles.categoryOption,
+                        category === categoryOption &&
+                          styles.selectedCategoryOption,
                       ]}
+                      onPress={() => setCategory(categoryOption)}
+                      activeOpacity={0.8}
                     >
-                      {categoryOption}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+                      <Text
+                        style={[
+                          styles.categoryOptionText,
+                          category === categoryOption &&
+                            styles.selectedCategoryOptionText,
+                        ]}
+                      >
+                        {categoryTranslations[categoryOption]}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </ScrollView>
             </View>
           </View>
         </BottomSheetScrollView>
       </BottomSheetView>
     </BottomSheetModal>
-  )
-})
+  );
+});
 
-EditTodoBottomSheet.displayName = "EditTodoBottomSheet"
+EditTodoBottomSheet.displayName = "EditTodoBottomSheet";
 
 const styles = StyleSheet.create({
   container: {
@@ -387,6 +422,6 @@ const styles = StyleSheet.create({
     fontFamily: "lato-regular",
     fontWeight: "600",
   },
-})
+});
 
-export default EditTodoBottomSheet
+export default EditTodoBottomSheet;

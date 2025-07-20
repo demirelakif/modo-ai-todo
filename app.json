@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Modo - AI Todo",
+    "name": "Modo - AI-Powered Motivational Todo & Goal Planner",
     "slug": "modo-ai-todo",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -30,9 +30,8 @@
         "expo-notifications",
         {
           "icon": "./assets/icons/icon-png.png",
-          "color": "#ffffff",
           "defaultChannel": "default",
-          "sounds": ["./assets/sounds/notification-1.wav"],
+          "sounds": ["./assets/sounds/notification1.wav"],
           "enableBackgroundRemoteNotifications": false
         }
       ],
@@ -40,12 +39,8 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#232323",
-          "image": "./assets/icons/logo-png.png",
-          "dark": {
-            "image": "./assets/images/splash-icon-dark.png",
-            "backgroundColor": "#000000"
-          },
-          "imageWidth": 200
+          "image": "./assets/icons/icon-png.png",
+          "resizeMode": "contain"
         }
       ],
       "expo-font",

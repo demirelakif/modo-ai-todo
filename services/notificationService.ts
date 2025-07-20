@@ -162,44 +162,34 @@ export async function scheduleTodoNotification(todo: Todo) {
   // Sadece yüksek öncelikli ve tamamlanmamış todolar için bildirim zamanla
   if (todo.priority === "high" && !todo.completed && todo.dueDate) {
     const now = new Date();
-    const notificationDate = new Date(todo.dueDate);
-    notificationDate.setHours(9, 0, 0, 0); // Todo'nun son günü sabah 9'da bildirim
+    const dueDate = new Date(todo.dueDate);
 
-    // Eğer bildirim zamanı şu andan sonraysa zamanla
-    if (notificationDate.getTime() > now.getTime()) {
-      const notificationId = await Notifications.scheduleNotificationAsync({
-        content: {
-          title: `🔔 Yüksek Öncelikli Görev: ${todo.title}`,
-          body: `Bugün "${todo.title}" göreviniz var!`,
-          data: { todoId: todo.id, type: "highPriorityTodo" },
-        },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DATE,
-          date: notificationDate,
-        },
-      });
-      await saveTodoNotificationId(todo.id, notificationId);
-      console.log(
-        `Scheduled high priority todo notification for ${todo.id}: ${notificationId}`
-      );
-    } else if (notificationDate.toDateString() === now.toDateString()) {
-      // Eğer son tarih bugün ve saat 9'u geçmişse, 5 dakika sonra hemen bildir
-      const immediateNotificationTime = new Date(now.getTime() + 5 * 60 * 1000);
-      const notificationId = await Notifications.scheduleNotificationAsync({
-        content: {
-          title: `🔔 Yüksek Öncelikli Görev: ${todo.title}`,
-          body: `Bugün "${todo.title}" göreviniz var!`,
-          data: { todoId: todo.id, type: "highPriorityTodo" },
-        },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DATE,
-          date: immediateNotificationTime,
-        },
-      });
-      await saveTodoNotificationId(todo.id, notificationId);
-      console.log(
-        `Scheduled immediate high priority todo notification for ${todo.id}: ${notificationId}`
-      );
+    // Bildirim saatleri (sabah, öğle, akşam)
+    const hoursToNotify = [9, 13, 20]; // 09:00, 13:00, 20:00
+
+    for (const hour of hoursToNotify) {
+      const notificationDate = new Date(dueDate);
+      notificationDate.setHours(hour, 10, 0, 0); // Belirtilen saatte ayarla
+
+      console.log(`notificationDate (${hour}:00)`, notificationDate);
+
+      if (notificationDate.getTime() > now.getTime()) {
+        const notificationId = await Notifications.scheduleNotificationAsync({
+          content: {
+            title: `🔔 Yüksek Öncelikli Görev: ${todo.title}`,
+            body: `Bugün "${todo.title}" göreviniz var!`,
+            data: { todoId: todo.id, type: "highPriorityTodo" },
+          },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.DATE,
+            date: notificationDate,
+          },
+        });
+        await saveTodoNotificationId(`${todo.id}_${hour}`, notificationId);
+        console.log(
+          `Scheduled notification for ${todo.id} at ${hour}:00 → ID: ${notificationId}`
+        );
+      }
     }
   }
 }

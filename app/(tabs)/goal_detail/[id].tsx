@@ -1,101 +1,156 @@
-"use client"
+"use client";
 
-import Header from "@/components/Header/Header"
-import SwipeableTodoItem from "@/components/Todo/SwipeableTodoItem"
-import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants"
-import { Colors } from "@/constants/Colors"
-import { useGoalStore } from "@/stores/goalStore"
-import { useTodoStore } from "@/stores/todoStore"
-import type { Todo } from "@/types/todo"
-import FontAwesome from "@expo/vector-icons/FontAwesome"
-import { useLocalSearchParams, useRouter } from "expo-router"
-import { useEffect, useState } from "react"
-import { Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import Header from "@/components/Header/Header";
+import SwipeableTodoItem from "@/components/Todo/SwipeableTodoItem";
+import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants";
+import { Colors } from "@/constants/Colors";
+import { useGoalStore } from "@/stores/goalStore";
+import { useTodoStore } from "@/stores/todoStore";
+import type { Todo } from "@/types/todo";
+import FontAwesome from "@expo/vector-icons/FontAwesome";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import {
+  Alert,
+  FlatList,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function GoalDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>()
-  const router = useRouter()
-  const { getGoalById } = useGoalStore()
-  const { getTodosByGoal, toggleTodo, deleteTodo } = useTodoStore()
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const { getGoalById } = useGoalStore();
+  const { getTodosByGoal, toggleTodo, deleteTodo } = useTodoStore();
 
-  const [filterType, setFilterType] = useState<"all" | "pending" | "completed">("all")
+  const insets = useSafeAreaInsets();
 
-  const goal = getGoalById(id!)
-  const allTodos = getTodosByGoal(id!)
+  const [filterType, setFilterType] = useState<"all" | "pending" | "completed">(
+    "all"
+  );
+
+  const goal = getGoalById(id!);
+  const allTodos = getTodosByGoal(id!);
 
   useEffect(() => {
     if (!goal) {
-      Alert.alert("Hata", "Hedef bulunamadı", [{ text: "Tamam", onPress: () => router.back() }])
+      Alert.alert("Hata", "Hedef bulunamadı", [
+        { text: "Tamam", onPress: () => router.back() },
+      ]);
     }
-  }, [goal])
+  }, [goal]);
 
   if (!goal) {
     return (
       <View style={styles.container}>
         <Header title="Hedef Bulunamadı" />
         <View style={styles.errorContainer}>
-          <FontAwesome name="exclamation-triangle" size={64} color={Colors.error} />
+          <FontAwesome
+            name="exclamation-triangle"
+            size={64}
+            color={Colors.error}
+          />
           <Text style={styles.errorText}>Hedef bulunamadı</Text>
         </View>
       </View>
-    )
+    );
   }
 
   const getFilteredTodos = () => {
     switch (filterType) {
       case "pending":
-        return allTodos.filter((todo) => !todo.completed)
+        return allTodos.filter((todo) => !todo.completed);
       case "completed":
-        return allTodos.filter((todo) => todo.completed)
+        return allTodos.filter((todo) => todo.completed);
       default:
-        return allTodos
+        return allTodos;
     }
-  }
+  };
 
-  const completedTodos = allTodos.filter((todo) => todo.completed).length
-  const totalTodos = allTodos.length
-  const progressPercentage = totalTodos > 0 ? Math.round((completedTodos / totalTodos) * 100) : 0
+  const completedTodos = allTodos.filter((todo) => todo.completed).length;
+  const totalTodos = allTodos.length;
+  const progressPercentage =
+    totalTodos > 0 ? Math.round((completedTodos / totalTodos) * 100) : 0;
 
   const getNextMilestone = () => {
-    if (!goal.milestones) return null
-    return goal.milestones.find((m) => !m.achieved && progressPercentage < m.percentage)
-  }
+    if (!goal.milestones) return null;
+    return goal.milestones.find(
+      (m) => !m.achieved && progressPercentage < m.percentage
+    );
+  };
 
-  const nextMilestone = getNextMilestone()
+  const nextMilestone = getNextMilestone();
 
   const formatDueDate = (date: Date) => {
-    const now = new Date()
-    const diffTime = date.getTime() - now.getTime()
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+    const now = new Date();
+    const diffTime = date.getTime() - now.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
-    if (diffDays < 0) return "Süresi geçti"
-    if (diffDays === 0) return "Bugün"
-    if (diffDays === 1) return "Yarın"
-    if (diffDays <= 7) return `${diffDays} gün kaldı`
-    return date.toLocaleDateString("tr-TR")
-  }
+    if (diffDays < 0) return "Süresi geçti";
+    if (diffDays === 0) return "Bugün";
+    if (diffDays === 1) return "Yarın";
+    if (diffDays <= 7) return `${diffDays} gün kaldı`;
+    return date.toLocaleDateString("tr-TR");
+  };
 
   const handleEditTodo = (todo: Todo) => {
     // Navigate to edit todo (to be implemented)
-    Alert.alert("Todo Düzenle", `${todo.title} düzenleme özelliği yakında eklenecek.`)
-  }
+    Alert.alert(
+      "Todo Düzenle",
+      `${todo.title} düzenleme özelliği yakında eklenecek.`
+    );
+  };
 
   const renderTodoItem = ({ item }: { item: Todo }) => (
-    <SwipeableTodoItem item={item} onToggle={toggleTodo} onDelete={deleteTodo} onEdit={handleEditTodo} />
-  )
+    <SwipeableTodoItem
+      item={item}
+      onToggle={toggleTodo}
+      onDelete={deleteTodo}
+      onEdit={handleEditTodo}
+    />
+  );
 
-  const renderFilterButton = (type: typeof filterType, label: string, count: number) => (
+  const renderFilterButton = (
+    type: typeof filterType,
+    label: string,
+    count: number
+  ) => (
     <TouchableOpacity
-      style={[styles.filterButton, filterType === type && styles.activeFilterButton]}
+      style={[
+        styles.filterButton,
+        filterType === type && styles.activeFilterButton,
+      ]}
       onPress={() => setFilterType(type)}
       activeOpacity={0.8}
     >
-      <Text style={[styles.filterButtonText, filterType === type && styles.activeFilterButtonText]}>{label}</Text>
-      <View style={[styles.filterBadge, filterType === type && styles.activeFilterBadge]}>
-        <Text style={[styles.filterBadgeText, filterType === type && styles.activeFilterBadgeText]}>{count}</Text>
+      <Text
+        style={[
+          styles.filterButtonText,
+          filterType === type && styles.activeFilterButtonText,
+        ]}
+      >
+        {label}
+      </Text>
+      <View
+        style={[
+          styles.filterBadge,
+          filterType === type && styles.activeFilterBadge,
+        ]}
+      >
+        <Text
+          style={[
+            styles.filterBadgeText,
+            filterType === type && styles.activeFilterBadgeText,
+          ]}
+        >
+          {count}
+        </Text>
       </View>
     </TouchableOpacity>
-  )
+  );
 
   return (
     <View style={styles.container}>
@@ -107,13 +162,21 @@ export default function GoalDetailScreen() {
           <View style={styles.goalTitleContainer}>
             <Text style={styles.goalTitle}>{goal.title}</Text>
             {goal.dueDate && (
-              <Text style={[styles.dueDate, goal.dueDate < new Date() && styles.overdueDueDate]}>
+              <Text
+                style={[
+                  styles.dueDate,
+                  goal.dueDate < new Date() && styles.overdueDueDate,
+                ]}
+              >
                 📅 {formatDueDate(goal.dueDate)}
               </Text>
             )}
           </View>
           <TouchableOpacity
-            style={[styles.statusBadge, goal.completed ? styles.completedBadge : styles.activeBadge]}
+            style={[
+              styles.statusBadge,
+              goal.completed ? styles.completedBadge : styles.activeBadge,
+            ]}
             activeOpacity={0.8}
           >
             <FontAwesome
@@ -121,7 +184,12 @@ export default function GoalDetailScreen() {
               size={16}
               color={goal.completed ? Colors.white : Colors.primary}
             />
-            <Text style={[styles.statusText, goal.completed && styles.completedStatusText]}>
+            <Text
+              style={[
+                styles.statusText,
+                goal.completed && styles.completedStatusText,
+              ]}
+            >
               {goal.completed ? "Tamamlandı" : "Devam Ediyor"}
             </Text>
           </TouchableOpacity>
@@ -142,7 +210,9 @@ export default function GoalDetailScreen() {
             <Text style={styles.progressPercentage}>{progressPercentage}%</Text>
           </View>
           <View style={styles.progressBar}>
-            <View style={[styles.progressFill, { width: `${progressPercentage}%` }]} />
+            <View
+              style={[styles.progressFill, { width: `${progressPercentage}%` }]}
+            />
           </View>
           <View style={styles.progressStats}>
             <Text style={styles.progressStatsText}>
@@ -154,10 +224,18 @@ export default function GoalDetailScreen() {
         {/* Next Milestone */}
         {nextMilestone && (
           <View style={styles.milestoneContainer}>
-            <FontAwesome name={nextMilestone.icon} size={16} color={Colors.warning} />
+            <FontAwesome
+              name={nextMilestone.icon}
+              size={16}
+              color={Colors.warning}
+            />
             <View style={styles.milestoneContent}>
-              <Text style={styles.milestoneTitle}>Sonraki Başarım: {nextMilestone.title}</Text>
-              <Text style={styles.milestoneDescription}>%{nextMilestone.percentage} tamamlandığında kazanılacak</Text>
+              <Text style={styles.milestoneTitle}>
+                Sonraki Başarım: {nextMilestone.title}
+              </Text>
+              <Text style={styles.milestoneDescription}>
+                %{nextMilestone.percentage} tamamlandığında kazanılacak
+              </Text>
             </View>
           </View>
         )}
@@ -176,7 +254,7 @@ export default function GoalDetailScreen() {
           data={getFilteredTodos()}
           renderItem={renderTodoItem}
           keyExtractor={(item) => item.id}
-          style={styles.todosList}
+          style={[styles.todosList, { marginBottom: insets.bottom }]}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.todosListContent}
           ListEmptyComponent={
@@ -186,8 +264,8 @@ export default function GoalDetailScreen() {
                 {filterType === "all"
                   ? "Bu hedef için görev bulunamadı"
                   : filterType === "pending"
-                    ? "Bekleyen görev yok"
-                    : "Tamamlanan görev yok"}
+                  ? "Bekleyen görev yok"
+                  : "Tamamlanan görev yok"}
               </Text>
               <Text style={styles.emptySubText}>
                 {filterType === "all"
@@ -199,7 +277,7 @@ export default function GoalDetailScreen() {
         />
       </View>
     </View>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -446,4 +524,4 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     textAlign: "center",
   },
-})
+});

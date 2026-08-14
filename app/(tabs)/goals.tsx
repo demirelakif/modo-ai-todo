@@ -7,8 +7,10 @@ import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants";
 import { Colors } from "@/constants/Colors";
 import { generateMotivationalMessage } from "@/services/goalAiService";
 import { useGoalStore } from "@/stores/goalStore";
+import { useTodoStore } from "@/stores/todoStore";
 import type { Goal } from "@/types/goal";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
+import { useRouter } from "expo-router";
 import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -24,9 +26,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 export default function GoalsScreen() {
   const {
     goals,
-    loading,
     initializeGoals,
-    updateGoal,
     deleteGoal,
     toggleGoal,
     getMainGoals,
@@ -40,8 +40,9 @@ export default function GoalsScreen() {
     "all" | "active" | "completed" | "overdue"
   >("all");
   const [motivationalMessage, setMotivationalMessage] = useState("");
-  const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const deleteTodosByGoal = useTodoStore((state) => state.deleteTodosByGoal);
 
   // Bottom Sheet refs
   const addGoalBottomSheetRef = useRef<BottomSheetModal>(null);
@@ -52,7 +53,7 @@ export default function GoalsScreen() {
 
   useEffect(() => {
     // Generate motivational message for active goals
-    const activeGoals = getActiveGoals();
+    const activeGoals = goals.filter((goal) => !goal.completed);
     if (activeGoals.length > 0) {
       const randomGoal =
         activeGoals[Math.floor(Math.random() * activeGoals.length)];
@@ -71,11 +72,7 @@ export default function GoalsScreen() {
   }, []);
 
   const handleGoalPress = (goal: Goal) => {
-    // Navigate to goal detail page (to be implemented)
-    Alert.alert(
-      "Hedef Detayı",
-      `${goal.title} detay sayfası yakında eklenecek.`
-    );
+    router.push({ pathname: "/goal_detail/[id]", params: { id: goal.id } });
   };
 
   const handleToggleGoal = async (goalId: string) => {
@@ -88,7 +85,10 @@ export default function GoalsScreen() {
       {
         text: "Sil",
         style: "destructive",
-        onPress: () => deleteGoal(goalId),
+        onPress: async () => {
+          await deleteTodosByGoal(goalId);
+          await deleteGoal(goalId);
+        },
       },
     ]);
   };
@@ -129,6 +129,9 @@ export default function GoalsScreen() {
       ]}
       onPress={() => setFilterType(type)}
       activeOpacity={0.8}
+      accessibilityRole="button"
+      accessibilityState={{ selected: filterType === type }}
+      accessibilityLabel={`${label}, ${count}`}
     >
       <Text
         style={[
@@ -158,7 +161,7 @@ export default function GoalsScreen() {
 
   return (
     <View style={styles.container}>
-      <Header title="Hedeflerim" />
+      <Header title="Hedeflerim" showBackButton={false} />
 
       {/* Motivational Header */}
       {motivationalMessage && (
@@ -196,7 +199,7 @@ export default function GoalsScreen() {
           "Aktif",
           summary.total - summary.completed
         )}
-        {renderFilterButton("completed", "Tamamlanan", summary.completed)}
+        {renderFilterButton("completed", "Tamam", summary.completed)}
         {renderFilterButton("overdue", "Geciken", summary.overdue)}
       </View>
 
@@ -237,9 +240,11 @@ export default function GoalsScreen() {
 
       {/* Add Goal FAB */}
       <TouchableOpacity
-        style={[styles.fab, { paddingBottom: insets.bottom }]}
+        style={[styles.fab, { bottom: insets.bottom + 64 }]}
         onPress={handleOpenAddGoal}
         activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel="Yeni hedef oluştur"
       >
         <FontAwesome name="plus" size={24} color={Colors.white} />
       </TouchableOpacity>
@@ -264,14 +269,13 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryLight,
     marginHorizontal: SPACING.xl,
     marginBottom: SPACING.lg,
-    padding: SPACING.lg,
+    padding: SPACING.md,
     borderRadius: BORDER_RADIUS.lg,
     gap: SPACING.sm,
   },
   motivationalText: {
     flex: 1,
     fontSize: FONT_SIZES.md,
-    fontFamily: "lato-regular",
     color: Colors.primary,
     fontStyle: "italic",
     textAlign: "center",
@@ -280,6 +284,7 @@ const styles = StyleSheet.create({
   summaryContainer: {
     flexDirection: "row",
     paddingHorizontal: SPACING.xl,
+    paddingTop: SPACING.md,
     marginBottom: SPACING.lg,
     gap: SPACING.md,
   },
@@ -291,15 +296,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
+    shadowOpacity: 0.05,
     shadowRadius: 8,
-    elevation: 3,
+    elevation: 2,
     borderWidth: 1,
-    borderColor: Colors.surfaceSecondary,
+    borderColor: Colors.border,
   },
   summaryNumber: {
     fontSize: FONT_SIZES.xxl,
-    fontFamily: "lato-regular",
     fontWeight: "bold",
     color: Colors.textPrimary,
     marginTop: SPACING.sm,
@@ -307,7 +311,6 @@ const styles = StyleSheet.create({
   },
   summaryLabel: {
     fontSize: FONT_SIZES.sm,
-    fontFamily: "lato-regular",
     color: Colors.textSecondary,
     textAlign: "center",
   },
@@ -323,11 +326,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: Colors.surface,
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.sm,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
     borderRadius: BORDER_RADIUS.md,
     borderWidth: 1,
-    borderColor: Colors.surfaceSecondary,
+    borderColor: Colors.border,
     gap: SPACING.xs,
   },
   activeFilterButton: {
@@ -336,7 +339,6 @@ const styles = StyleSheet.create({
   },
   filterButtonText: {
     fontSize: FONT_SIZES.sm,
-    fontFamily: "lato-regular",
     fontWeight: "500",
     color: Colors.textSecondary,
   },
@@ -356,7 +358,6 @@ const styles = StyleSheet.create({
   },
   filterBadgeText: {
     fontSize: FONT_SIZES.xs,
-    fontFamily: "lato-regular",
     fontWeight: "600",
     color: Colors.textSecondary,
   },
@@ -380,7 +381,6 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: FONT_SIZES.xl,
-    fontFamily: "lato-regular",
     fontWeight: "600",
     color: Colors.textPrimary,
     marginTop: SPACING.lg,
@@ -389,13 +389,11 @@ const styles = StyleSheet.create({
   },
   emptySubText: {
     fontSize: FONT_SIZES.md,
-    fontFamily: "lato-regular",
     color: Colors.textSecondary,
     textAlign: "center",
   },
   fab: {
     position: "absolute",
-    bottom: SPACING.xxl,
     right: SPACING.xxl,
     width: 56,
     height: 56,
@@ -405,7 +403,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.22,
     shadowRadius: 8,
     elevation: 8,
   },

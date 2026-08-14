@@ -4,7 +4,9 @@ import {
   scheduleTodoNotification,
 } from "@/services/notificationService";
 import { loadTodos, saveTodos } from "@/services/storageService";
-import type { Todo } from "@/types/todo";
+import type { PlanChange } from "@/types/schedule";
+import type { Todo, TodoCategory, TodoRecurrence } from "@/types/todo";
+import { addLocalDays, getNextOccurrence, isSameLocalDay } from "@/utils/dateUtils";
 import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 import { useGoalStore } from "./goalStore";
@@ -13,6 +15,7 @@ interface TodoStore {
   todos: Todo[];
   loading: boolean;
   initialized: boolean;
+  lastDeletedTodo: Todo | null;
 
   // Actions
   initializeTodos: () => Promise<void>;
@@ -20,7 +23,16 @@ interface TodoStore {
   addTodos: (todos: Todo[]) => Promise<void>;
   updateTodo: (id: string, updates: Partial<Todo>) => Promise<void>;
   deleteTodo: (id: string) => Promise<void>;
+  deleteTodosByGoal: (goalId: string) => Promise<void>;
   toggleTodo: (id: string) => Promise<void>;
+  toggleSubtask: (todoId: string, subtaskId: string) => Promise<void>;
+  snoozeTodo: (id: string, until: Date) => Promise<void>;
+  restoreDeletedTodo: () => Promise<void>;
+  clearDeletedTodo: () => void;
+  rescheduleOverdueTodos: (targetDate?: Date) => Promise<number>;
+  applyPlanChanges: (changes: PlanChange[]) => Promise<void>;
+  markTodoMissed: (id: string, remainingMinutes?: number) => Promise<void>;
+  replaceTodos: (todos: Todo[]) => Promise<void>;
 
   // Selectors
   getTodosByDate: (date: Date) => Todo[];
@@ -49,8 +61,16 @@ interface TodoStore {
   priority: "medium" | "high" | "low";
   setPriority: (priority: "medium" | "high" | "low") => void;
 
-  category: string;
-  setCategory: (category: string) => void;
+  category: TodoCategory;
+  setCategory: (category: TodoCategory) => void;
+  durationMinutes: number;
+  setDurationMinutes: (minutes: number) => void;
+  recurrence: TodoRecurrence;
+  setRecurrence: (recurrence: TodoRecurrence) => void;
+  reminderEnabled: boolean;
+  setReminderEnabled: (enabled: boolean) => void;
+  subtasksText: string;
+  setSubtasksText: (value: string) => void;
 }
 
 export const useTodoStore = create<TodoStore>()(
@@ -58,6 +78,7 @@ export const useTodoStore = create<TodoStore>()(
     todos: [],
     loading: false,
     initialized: false,
+    lastDeletedTodo: null,
 
     initializeTodos: async () => {
       if (get().initialized) return;
@@ -85,7 +106,6 @@ export const useTodoStore = create<TodoStore>()(
       await scheduleTodoNotification(todo);
       posthog.capture("todo_added", {
         todo_id: todo.id,
-        title: todo.title,
         priority: todo.priority,
         category: todo.category,
         goal_id: todo.goalId ?? "",
@@ -108,7 +128,6 @@ export const useTodoStore = create<TodoStore>()(
       for (const todo of newTodos) {
         posthog.capture("todo_added", {
           todo_id: todo.id,
-          title: todo.title,
           priority: todo.priority,
           category: todo.category,
           goal_id: todo.goalId ?? "",
@@ -119,15 +138,18 @@ export const useTodoStore = create<TodoStore>()(
     updateTodo: async (id: string, updates: Partial<Todo>) => {
       const { todos } = get();
       const oldTodo = todos.find((t) => t.id === id);
-      if (oldTodo) {
-        await cancelTodoNotification(oldTodo.id); // Eski bildirimi iptal et
-      }
       const updatedTodos = todos.map((todo) =>
         todo.id === id ? { ...todo, ...updates } : todo
       );
 
+      // Keep drag/edit interactions visually immediate. Notification work can
+      // finish after the in-memory state has already moved to its new position.
       set({ todos: updatedTodos });
       await saveTodos(updatedTodos);
+
+      if (oldTodo) {
+        await cancelTodoNotification(oldTodo.id);
+      }
 
       // Update goal progress if todo is linked to a goal
       const updatedTodo = updatedTodos.find((t) => t.id === id);
@@ -135,7 +157,6 @@ export const useTodoStore = create<TodoStore>()(
       if (updatedTodo) {
         posthog.capture("todo_updated", {
           todo_id: updatedTodo.id,
-          title: updatedTodo.title,
           priority: updatedTodo.priority,
           category: updatedTodo.category,
           completed: updatedTodo.completed,
@@ -157,13 +178,12 @@ export const useTodoStore = create<TodoStore>()(
       const todoToDelete = todos.find((t) => t.id === id);
       const filteredTodos = todos.filter((todo) => todo.id !== id);
 
-      set({ todos: filteredTodos });
+      set({ todos: filteredTodos, lastDeletedTodo: todoToDelete ?? null });
       await saveTodos(filteredTodos);
 
       if (todoToDelete) {
         posthog.capture("todo_deleted", {
           todo_id: todoToDelete.id,
-          title: todoToDelete.title,
           priority: todoToDelete.priority,
           category: todoToDelete.category,
           goal_id: todoToDelete.goalId ?? "",
@@ -179,14 +199,95 @@ export const useTodoStore = create<TodoStore>()(
       }
     },
 
+    deleteTodosByGoal: async (goalId: string) => {
+      const linked = get().todos.filter((todo) => todo.goalId === goalId);
+      const remaining = get().todos.filter((todo) => todo.goalId !== goalId);
+      await Promise.all(linked.map((todo) => cancelTodoNotification(todo.id)));
+      set({ todos: remaining });
+      await saveTodos(remaining);
+    },
+
     toggleTodo: async (id: string) => {
       const { todos } = get();
-      const updatedTodos = todos.map((todo) =>
-        todo.id === id ? { ...todo, completed: !todo.completed } : todo
+      const source = todos.find((todo) => todo.id === id);
+      if (!source) return;
+
+      const isCompleting = !source.completed;
+      let updatedTodos = todos.map((todo) =>
+        todo.id === id
+          ? {
+              ...todo,
+              completed: isCompleting,
+              completedAt: isCompleting ? new Date() : undefined,
+              planningStatus: isCompleting ? ("completed" as const) : ("planned" as const),
+            }
+          : todo
       );
+
+      const recurrenceRoot = source.recurrenceParentId
+        ? todos.find((todo) => todo.id === source.recurrenceParentId)
+        : source;
+      const nextDate =
+        isCompleting && source.dueDate && !recurrenceRoot?.recurrencePaused
+          ? getNextOccurrence(source.dueDate, source.recurrence)
+          : undefined;
+      if (nextDate) {
+        const recurrenceRootId = source.recurrenceParentId ?? source.id;
+        const alreadyCreated = updatedTodos.some(
+          (todo) =>
+            todo.recurrenceParentId === recurrenceRootId &&
+            todo.dueDate &&
+            isSameLocalDay(todo.dueDate, nextDate)
+        );
+        if (!alreadyCreated) {
+          updatedTodos.push({
+            ...source,
+            id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            completed: false,
+            completedAt: undefined,
+            planningStatus: "planned",
+            createdAt: new Date(),
+            dueDate: nextDate,
+            scheduledStartAt: nextDate,
+            recurrenceParentId: recurrenceRootId,
+            subtasks: source.subtasks.map((subtask) => ({
+              ...subtask,
+              id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+              completed: false,
+            })),
+          });
+        } else {
+          const seriesDates = updatedTodos
+            .filter((todo) => todo.id === recurrenceRootId || todo.recurrenceParentId === recurrenceRootId)
+            .map((todo) => todo.dueDate)
+            .filter((date): date is Date => Boolean(date))
+            .sort((a, b) => b.getTime() - a.getTime());
+          const lastDate = seriesDates[0];
+          const appendedDate = lastDate ? getNextOccurrence(lastDate, source.recurrence) : undefined;
+          if (appendedDate) {
+            updatedTodos.push({
+              ...source,
+              id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+              completed: false,
+              completedAt: undefined,
+              planningStatus: "planned",
+              createdAt: new Date(),
+              dueDate: appendedDate,
+              scheduledStartAt: appendedDate,
+              recurrenceParentId: recurrenceRootId,
+              subtasks: source.subtasks.map((subtask) => ({ ...subtask, id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, completed: false })),
+            });
+          }
+        }
+      }
 
       set({ todos: updatedTodos });
       await saveTodos(updatedTodos);
+      await cancelTodoNotification(source.id);
+      const generated = updatedTodos.find(
+        (todo) => !todos.some((existing) => existing.id === todo.id)
+      );
+      if (generated) await scheduleTodoNotification(generated);
 
       // Update goal progress if todo is linked to a goal
       const toggledTodo = updatedTodos.find((t) => t.id === id);
@@ -194,7 +295,6 @@ export const useTodoStore = create<TodoStore>()(
       if (toggledTodo) {
         posthog.capture("todo_toggled", {
           todo_id: toggledTodo.id,
-          title: toggledTodo.title,
           completed: toggledTodo.completed,
           goal_id: toggledTodo.goalId ?? "",
         });
@@ -204,10 +304,104 @@ export const useTodoStore = create<TodoStore>()(
       }
     },
 
+    toggleSubtask: async (todoId, subtaskId) => {
+      const todos = get().todos.map((todo) =>
+        todo.id === todoId
+          ? {
+              ...todo,
+              subtasks: todo.subtasks.map((subtask) =>
+                subtask.id === subtaskId
+                  ? { ...subtask, completed: !subtask.completed }
+                  : subtask
+              ),
+            }
+          : todo
+      );
+      set({ todos });
+      await saveTodos(todos);
+    },
+
+    snoozeTodo: async (id, until) => {
+      await get().updateTodo(id, { dueDate: until, scheduledStartAt: until });
+    },
+
+    restoreDeletedTodo: async () => {
+      const todo = get().lastDeletedTodo;
+      if (!todo) return;
+      set({ lastDeletedTodo: null });
+      await get().addTodo(todo);
+    },
+
+    clearDeletedTodo: () => set({ lastDeletedTodo: null }),
+
+    rescheduleOverdueTodos: async (targetDate = addLocalDays(new Date(), 1)) => {
+      const today = new Date();
+      let moved = 0;
+      const todos = get().todos.map((todo) => {
+        if (!todo.completed && todo.dueDate && todo.dueDate < today) {
+          moved += 1;
+          const next = new Date(targetDate);
+          next.setHours(todo.dueDate.getHours(), todo.dueDate.getMinutes(), 0, 0);
+          return {
+            ...todo,
+            dueDate: next,
+            scheduledStartAt: next,
+            planningStatus: "planned" as const,
+          };
+        }
+        return todo;
+      });
+      if (moved === 0) return 0;
+      set({ todos });
+      await saveTodos(todos);
+      await Promise.all(
+        todos.filter((todo) => !todo.completed).map(scheduleTodoNotification)
+      );
+      return moved;
+    },
+
+    applyPlanChanges: async (changes) => {
+      const byId = new Map(changes.map((change) => [change.todoId, change]));
+      const todos = get().todos.map((todo) => {
+        const change = byId.get(todo.id);
+        return change
+          ? {
+              ...todo,
+              dueDate: change.to,
+              scheduledStartAt: change.to,
+              planningStatus: "planned" as const,
+            }
+          : todo;
+      });
+      set({ todos });
+      await saveTodos(todos);
+      await Promise.all(
+        changes.map(async ({ todoId }) => {
+          await cancelTodoNotification(todoId);
+          const todo = todos.find((item) => item.id === todoId);
+          if (todo) await scheduleTodoNotification(todo);
+        })
+      );
+    },
+
+    markTodoMissed: async (id, remainingMinutes) => {
+      await get().updateTodo(id, {
+        planningStatus: "missed",
+        remainingMinutes,
+        scheduledStartAt: undefined,
+        dueDate: undefined,
+      });
+    },
+
+    replaceTodos: async (todos) => {
+      set({ todos, initialized: true, lastDeletedTodo: null });
+      await saveTodos(todos);
+    },
+
     getTodosByDate: (date: Date) => {
       const { todos } = get();
       return todos.filter((todo) => {
-        const todoDate = todo.dueDate || todo.createdAt;
+        const todoDate = todo.scheduledStartAt || todo.dueDate || todo.createdAt;
         return todoDate.toDateString() === date.toDateString();
       });
     },
@@ -251,7 +445,11 @@ export const useTodoStore = create<TodoStore>()(
     title: "",
     description: "",
     priority: "medium",
-    category: "",
+    category: "personal",
+    durationMinutes: 30,
+    recurrence: "none",
+    reminderEnabled: false,
+    subtasksText: "",
 
     // Form state setter'ları
     setInputText: (text) => set({ inputText: text }),
@@ -259,6 +457,10 @@ export const useTodoStore = create<TodoStore>()(
     setDescription: (description) => set({ description }),
     setPriority: (priority) => set({ priority }),
     setCategory: (category) => set({ category }),
+    setDurationMinutes: (durationMinutes) => set({ durationMinutes }),
+    setRecurrence: (recurrence) => set({ recurrence }),
+    setReminderEnabled: (reminderEnabled) => set({ reminderEnabled }),
+    setSubtasksText: (subtasksText) => set({ subtasksText }),
   }))
 );
 

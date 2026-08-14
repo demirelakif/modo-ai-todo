@@ -203,7 +203,6 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: FONT_SIZES.xxxl,
-    fontFamily: "lato-regular",
     fontWeight: "bold",
     color: Colors.textPrimary,
   },
@@ -220,7 +219,6 @@ const styles = StyleSheet.create({
   },
   filterSectionTitle: {
     fontSize: FONT_SIZES.xxl,
-    fontFamily: "lato-regular",
     fontWeight: "600",
     color: Colors.textPrimary,
     marginBottom: SPACING.md,
@@ -245,7 +243,6 @@ const styles = StyleSheet.create({
   filterChipText: {
     color: Colors.textSecondary,
     fontSize: FONT_SIZES.md,
-    fontFamily: "lato-regular",
     fontWeight: "500",
   },
   activeFilterChipText: {
@@ -270,7 +267,6 @@ const styles = StyleSheet.create({
   applyButtonText: {
     color: Colors.white,
     fontSize: FONT_SIZES.lg,
-    fontFamily: "lato-regular",
     fontWeight: "600",
   },
 });

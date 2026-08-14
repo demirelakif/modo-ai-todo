@@ -5,10 +5,12 @@ import {
   FONT_SIZES,
   SPACING,
   TODO_CATEGORY_OPTIONS,
+  TODO_CATEGORY_LABELS,
   TODO_PRIORITY_OPTIONS,
+  TODO_PRIORITY_LABELS,
 } from "@/constants/AppConstants";
 import { Colors } from "@/constants/Colors";
-import type { Todo } from "@/types/todo";
+import type { Todo, TodoCategory } from "@/types/todo";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import {
   BottomSheetFooter,
@@ -40,7 +42,7 @@ const EditTodoBottomSheet = forwardRef<
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<"high" | "medium" | "low">("medium");
-  const [category, setCategory] = useState("personal");
+  const [category, setCategory] = useState<TodoCategory>("personal");
 
   const snapPoints = useMemo(() => ["70%", "90%"], []);
 
@@ -194,7 +196,7 @@ const EditTodoBottomSheet = forwardRef<
                           styles.selectedPriorityOptionText,
                       ]}
                     >
-                      {priorityOption.toUpperCase()}
+                      {TODO_PRIORITY_LABELS[priorityOption]}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -210,15 +212,6 @@ const EditTodoBottomSheet = forwardRef<
                 style={styles.categoryScrollView}
               >
                 {TODO_CATEGORY_OPTIONS.map((categoryOption) => {
-                  const categoryTranslations: Record<string, string> = {
-                    work: "Çalışma",
-                    personal: "Kişisel",
-                    health: "Sağlık",
-                    study: "Eğitim",
-                    shopping: "Alışveriş",
-                    other: "Diğer",
-                  };
-
                   return (
                     <TouchableOpacity
                       key={categoryOption}
@@ -237,7 +230,7 @@ const EditTodoBottomSheet = forwardRef<
                             styles.selectedCategoryOptionText,
                         ]}
                       >
-                        {categoryTranslations[categoryOption]}
+                        {TODO_CATEGORY_LABELS[categoryOption]}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -287,7 +280,6 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: FONT_SIZES.xxxl,
-    fontFamily: "lato-regular",
     fontWeight: "bold",
     color: Colors.textPrimary,
   },
@@ -304,7 +296,6 @@ const styles = StyleSheet.create({
   },
   inputLabel: {
     fontSize: FONT_SIZES.md,
-    fontFamily: "lato-regular",
     fontWeight: "600",
     color: Colors.textPrimary,
     marginBottom: SPACING.sm,
@@ -315,7 +306,6 @@ const styles = StyleSheet.create({
     borderRadius: BORDER_RADIUS.md,
     padding: SPACING.lg,
     fontSize: FONT_SIZES.lg,
-    fontFamily: "lato-regular",
     color: Colors.textPrimary,
     backgroundColor: Colors.background,
     minHeight: 50,
@@ -346,7 +336,6 @@ const styles = StyleSheet.create({
   },
   priorityOptionText: {
     fontSize: FONT_SIZES.sm,
-    fontFamily: "lato-regular",
     fontWeight: "bold",
     color: Colors.textSecondary,
   },
@@ -374,7 +363,6 @@ const styles = StyleSheet.create({
   },
   categoryOptionText: {
     fontSize: FONT_SIZES.sm,
-    fontFamily: "lato-regular",
     fontWeight: "500",
     color: Colors.textSecondary,
   },
@@ -400,7 +388,6 @@ const styles = StyleSheet.create({
   cancelButtonText: {
     color: Colors.textSecondary,
     fontSize: FONT_SIZES.lg,
-    fontFamily: "lato-regular",
     fontWeight: "600",
   },
   saveButton: {
@@ -419,7 +406,6 @@ const styles = StyleSheet.create({
   saveButtonText: {
     color: Colors.white,
     fontSize: FONT_SIZES.lg,
-    fontFamily: "lato-regular",
     fontWeight: "600",
   },
 });

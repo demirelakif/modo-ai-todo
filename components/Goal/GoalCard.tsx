@@ -122,11 +122,11 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md,
     shadowColor: Colors.black,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
+    shadowOpacity: 0.05,
     shadowRadius: 8,
-    elevation: 3,
+    elevation: 2,
     borderWidth: 1,
-    borderColor: Colors.surfaceSecondary,
+    borderColor: Colors.border,
   },
   completedContainer: {
     opacity: 0.7,
@@ -151,7 +151,6 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: FONT_SIZES.lg,
-    fontFamily: "lato-regular",
     fontWeight: "600",
     color: Colors.textPrimary,
     marginBottom: SPACING.xs,
@@ -163,7 +162,6 @@ const styles = StyleSheet.create({
   },
   motivation: {
     fontSize: FONT_SIZES.sm,
-    fontFamily: "lato-regular",
     color: Colors.textSecondary,
     lineHeight: 18,
     fontStyle: "italic",
@@ -192,7 +190,6 @@ const styles = StyleSheet.create({
   },
   progressText: {
     fontSize: FONT_SIZES.sm,
-    fontFamily: "lato-regular",
     fontWeight: "600",
     color: Colors.textSecondary,
     minWidth: 35,
@@ -221,7 +218,6 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: FONT_SIZES.xs,
-    fontFamily: "lato-regular",
     fontWeight: "500",
     color: Colors.primary,
   },
@@ -230,7 +226,6 @@ const styles = StyleSheet.create({
   },
   dueDate: {
     fontSize: FONT_SIZES.sm,
-    fontFamily: "lato-regular",
     color: Colors.textSecondary,
   },
   overdueDueDate: {

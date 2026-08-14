@@ -74,7 +74,6 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: FONT_SIZES.lg,
-    fontFamily: 'lato-regular',
     fontWeight: '600',
     textAlign: 'center',
     marginTop: SPACING.md,

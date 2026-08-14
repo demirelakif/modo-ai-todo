@@ -99,7 +99,6 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: FONT_SIZES.lg,
-    fontFamily: 'lato-regular',
     fontWeight: '600',
     color: Colors.textPrimary,
     marginBottom: SPACING.sm,
@@ -122,18 +121,15 @@ const styles = StyleSheet.create({
   priorityText: {
     color: Colors.white,
     fontSize: FONT_SIZES.xs,
-    fontFamily: 'lato-regular',
     fontWeight: 'bold',
   },
   categoryText: {
     fontSize: FONT_SIZES.sm,
-    fontFamily: 'lato-regular',
     color: Colors.textSecondary,
     fontStyle: 'italic',
   },
   description: {
     fontSize: FONT_SIZES.md,
-    fontFamily: 'lato-regular',
     color: Colors.textSecondary,
     marginTop: SPACING.sm,
     lineHeight: 20,

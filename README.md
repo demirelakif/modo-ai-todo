@@ -1,7 +1,11 @@
-# Modo — AI-Powered Motivational Todo & Goal Planner
+# Modo — AI Destekli Günlük Görev ve Hedef Planlayıcı
 
-**Modo** is an AI-enhanced personal goal and task planning app.  
-It understands your natural language task inputs, automatically assigns priority and category, and helps you stay motivated on your path to success.
+**Modo**, Türkçe doğal dilde yazılan düşünceleri gerçekçi ve zamanlanmış
+görevlere dönüştüren, çevrimdışı çalışabilen kişisel planlayıcıdır. AI servisi
+ulaşılamadığında kurallı yerel ayrıştırıcı devreye girer; sağlayıcı anahtarları
+mobil uygulama paketinde tutulmaz.
+
+> Gereksinim: Node.js 22 LTS (minimum Node 20.19)
 
 ---
 
@@ -27,6 +31,12 @@ It understands your natural language task inputs, automatically assigns priority
 
 - ⚡ **Efficient State & Storage:**  
   Zustand for lightweight state management and AsyncStorage for persistent local data storage.  
+
+- 📅 **Gerçekçi Planlama:**
+  Günlük süre, dinlenme günleri ve günlük görev sınırına göre hedef planı.
+
+- 🔁 **Günlük Kullanım:**
+  Tekrarlayan görevler, alt görevler, hatırlatmalar, yarına erteleme ve silmeyi geri alma.
 
 ---
 
@@ -82,7 +92,7 @@ It understands your natural language task inputs, automatically assigns priority
 - ⚛️ [React Native](https://reactnative.dev/) & [Expo](https://expo.dev/)  
 - 🐻 [Zustand](https://github.com/pmndrs/zustand) — Lightweight and fast state management  
 - 💾 [react-native-async-storage](https://github.com/react-native-async-storage/async-storage) — Persistent local storage  
-- 🤖 [Gemini API](https://developers.google.com/experts) — AI-powered natural language processing and todo generation  
+- 🤖 Güvenli Cloudflare Worker gateway üzerinden Gemini Flash-Lite + Groq fallback
 - 📱 [Gorhom Bottom Sheet](https://gorhom.github.io/react-native-bottom-sheet/) — Smooth, performant bottom sheets  
 - 🤏 [Expo Haptics](https://docs.expo.dev/versions/latest/sdk/haptics/) — Haptic feedback for tactile interaction  
 - 🔄 [React Navigation](https://reactnavigation.org/) — Navigation
@@ -106,6 +116,27 @@ yarn install
 # Run the app
 npx expo start
 ```
+
+Yerel mobil ortamı için `.env`:
+
+```bash
+EXPO_PUBLIC_AI_GATEWAY_URL=https://modo-ai-gateway.<account>.workers.dev
+EXPO_PUBLIC_POSTHOG_API_KEY=... # opsiyonel
+EXPO_PUBLIC_POSTHOG_HOST=https://eu.i.posthog.com # opsiyonel
+```
+
+Gateway kurulumu için [`ai-gateway/README.md`](./ai-gateway/README.md) dosyasına
+bakın. `EXPO_PUBLIC_GEMINI_API_KEY` artık kullanılmaz ve mobil pakete gizli
+anahtar eklenmemelidir.
+
+## Kalite kontrolleri
+
+```bash
+yarn typecheck
+yarn lint
+yarn test
+yarn doctor
+```
 You can open the project via Expo Go or run it on an emulator or physical device.
 
 
@@ -115,6 +146,5 @@ You can open the project via Expo Go or run it on an emulator or physical device
 
 Created by [Akif Demirel](https://github.com/demirelakif)  
 Feel free to reach out on GitHub or [LinkedIn](https://www.linkedin.com/in/akif-demirel)
-
 
 

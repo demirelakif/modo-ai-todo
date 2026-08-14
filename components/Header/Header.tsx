@@ -1,10 +1,10 @@
 import { BORDER_RADIUS, FONT_SIZES, SPACING } from '@/constants/AppConstants'
 import { Colors } from '@/constants/Colors'
-import { loadTodos } from '@/services/storageService'
 import FontAwesome from '@expo/vector-icons/FontAwesome'
 import { usePathname, useRouter } from 'expo-router'
 import React from 'react'
 import { Image, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 interface HeaderProps {
   title?: string
@@ -19,6 +19,7 @@ const Header: React.FC<HeaderProps> = ({
 }) => {
   const router = useRouter()
   const pathname = usePathname()
+  const insets = useSafeAreaInsets()
 
   const isHomeScreen = pathname === '/' || pathname === '/index'
   const shouldShowBackButton = showBackButton && !isHomeScreen
@@ -26,7 +27,6 @@ const Header: React.FC<HeaderProps> = ({
   const handleBackPress = () => {
     if (router.canGoBack()) {
       router.back()
-      loadTodos()
     } else {
       router.push('/')
     }
@@ -50,7 +50,7 @@ const Header: React.FC<HeaderProps> = ({
   const isMainTitle = displayTitle === 'MoDo'
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top + SPACING.sm }]}>
       <StatusBar barStyle="dark-content" backgroundColor={Colors.background} />
       <View style={styles.content}>
         {shouldShowBackButton ? (
@@ -83,29 +83,25 @@ const Header: React.FC<HeaderProps> = ({
 const styles = StyleSheet.create({
   container: {
     backgroundColor: Colors.background,
-    paddingTop: SPACING.huge,
-    paddingBottom: SPACING.lg,
+    paddingBottom: SPACING.md,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.surfaceSecondary,
+    borderBottomColor: Colors.border,
   },
   content: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: SPACING.xl,
-    minHeight: 44,
+    minHeight: 40,
   },
   backButton: {
-    width: 44,
-    height: 44,
+    width: 40,
+    height: 40,
     borderRadius: BORDER_RADIUS.md,
     backgroundColor: Colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: Colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
   titleContainer: {
     flex: 1,
@@ -119,8 +115,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
-    fontSize: FONT_SIZES.xxl,
-    fontFamily: 'lato-regular',
+    fontSize: FONT_SIZES.xxxl,
     fontWeight: '700',
     color: Colors.textPrimary,
     textAlign: 'center',
@@ -133,7 +128,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
   },
   rightContainer: {
-    width: 44,
+    width: 40,
     alignItems: 'flex-end',
   },
 })

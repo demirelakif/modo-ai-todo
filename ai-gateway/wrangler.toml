@@ -1,0 +1,9 @@
+name = "modo-ai-gateway"
+main = "src/index.ts"
+compatibility_date = "2026-08-14"
+
+[vars]
+AI_PROVIDER = "groq"
+GEMINI_MODEL = "gemini-2.5-flash-lite"
+GROQ_MODEL = "openai/gpt-oss-20b"
+ALLOWED_ORIGIN = "*"

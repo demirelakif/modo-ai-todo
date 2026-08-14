@@ -11,14 +11,14 @@ const Typography = ({ text }: { text: string }) => {
 const styles = StyleSheet.create({
   container: {
     padding: 16,
-    backgroundColor: Colors.dark,
+    backgroundColor: Colors.textPrimary,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   text: {
     fontSize: 18,
-    color: Colors.text,
+    color: Colors.textPrimary,
     textAlign: 'center',
   },
 });

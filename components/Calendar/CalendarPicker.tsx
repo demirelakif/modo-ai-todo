@@ -3,6 +3,7 @@
 import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants"
 import { Colors } from "@/constants/Colors"
 import FontAwesome from "@expo/vector-icons/FontAwesome"
+import type { CalendarDayStatus } from "@/types/calendar"
 import type React from "react"
 import { useState } from "react"
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native"
@@ -12,9 +13,10 @@ interface CalendarPickerProps {
   onDateSelect: (date: Date) => void
   minDate?: Date
   maxDate?: Date
+  getDayStatus?: (date: Date) => CalendarDayStatus
 }
 
-const CalendarPicker: React.FC<CalendarPickerProps> = ({ selectedDate, onDateSelect, minDate, maxDate }) => {
+const CalendarPicker: React.FC<CalendarPickerProps> = ({ selectedDate, onDateSelect, minDate, maxDate, getDayStatus }) => {
   const [currentMonth, setCurrentMonth] = useState(selectedDate || new Date())
 
   const today = new Date()
@@ -79,31 +81,49 @@ const CalendarPicker: React.FC<CalendarPickerProps> = ({ selectedDate, onDateSel
       const disabled = isDateDisabled(date)
       const selected = isDateSelected(date)
       const todayDate = isToday(date)
+      const status = getDayStatus?.(date)
 
       days.push(
-        <TouchableOpacity
-          key={day}
-          style={[
-            styles.dayButton,
-            selected && styles.selectedDay,
-            todayDate && !selected && styles.todayDay,
-            disabled && styles.disabledDay,
-          ]}
-          onPress={() => !disabled && onDateSelect(date)}
-          disabled={disabled}
-          activeOpacity={0.7}
-        >
-          <Text
+        <View key={day} style={styles.dayCell}>
+          <TouchableOpacity
             style={[
-              styles.dayText,
-              selected && styles.selectedDayText,
-              todayDate && !selected && styles.todayDayText,
-              disabled && styles.disabledDayText,
+              styles.dayButton,
+              selected && styles.selectedDay,
+              todayDate && !selected && styles.todayDay,
+              disabled && styles.disabledDay,
             ]}
+            onPress={() => !disabled && onDateSelect(date)}
+            disabled={disabled}
+            activeOpacity={0.7}
+            accessibilityLabel={`${date.toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" })}${status?.total ? `, ${status.total} görev` : ""}`}
           >
-            {day}
-          </Text>
-        </TouchableOpacity>,
+            <Text
+              style={[
+                styles.dayText,
+                selected && styles.selectedDayText,
+                todayDate && !selected && styles.todayDayText,
+                disabled && styles.disabledDayText,
+              ]}
+            >
+              {day}
+            </Text>
+            {!!status?.total && (
+              <View
+                style={[
+                  styles.statusMarker,
+                  status.overdue > 0
+                    ? styles.overdueMarker
+                    : status.hasConflict
+                      ? styles.conflictMarker
+                      : status.pending === 0
+                        ? styles.completedMarker
+                        : styles.pendingMarker,
+                  selected && styles.selectedMarker,
+                ]}
+              />
+            )}
+          </TouchableOpacity>
+        </View>,
       )
     }
 
@@ -163,7 +183,6 @@ const styles = StyleSheet.create({
   },
   monthYear: {
     fontSize: FONT_SIZES.xl,
-    fontFamily: "lato-regular",
     fontWeight: "bold",
     color: Colors.textPrimary,
   },
@@ -175,7 +194,6 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: "center",
     fontSize: FONT_SIZES.sm,
-    fontFamily: "lato-regular",
     fontWeight: "600",
     color: Colors.textSecondary,
     paddingVertical: SPACING.sm,
@@ -185,16 +203,19 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   emptyDay: {
-    width: "14.28%",
+    width: `${100 / 7}%`,
     aspectRatio: 1,
   },
-  dayButton: {
-    width: "14.28%",
+  dayCell: {
+    width: `${100 / 7}%`,
     aspectRatio: 1,
+    padding: 1,
+  },
+  dayButton: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: BORDER_RADIUS.md,
-    margin: 1,
   },
   selectedDay: {
     backgroundColor: Colors.primary,
@@ -209,7 +230,6 @@ const styles = StyleSheet.create({
   },
   dayText: {
     fontSize: FONT_SIZES.md,
-    fontFamily: "lato-regular",
     fontWeight: "500",
     color: Colors.textPrimary,
   },
@@ -224,6 +244,20 @@ const styles = StyleSheet.create({
   disabledDayText: {
     color: Colors.textTertiary,
   },
+  statusMarker: {
+    position: "absolute",
+    bottom: 3,
+    left: "50%",
+    marginLeft: -6,
+    height: 4,
+    width: 12,
+    borderRadius: 2,
+  },
+  pendingMarker: { backgroundColor: Colors.primary },
+  completedMarker: { backgroundColor: Colors.success },
+  overdueMarker: { backgroundColor: Colors.error },
+  conflictMarker: { backgroundColor: Colors.warning },
+  selectedMarker: { backgroundColor: Colors.white },
 })
 
 export default CalendarPicker

@@ -14,6 +14,21 @@ export const TODO_CATEGORY_OPTIONS = [
   'work', 'personal', 'health', 'study', 'shopping', 'other'
 ] as const
 
+export const TODO_PRIORITY_LABELS: Record<(typeof TODO_PRIORITY_OPTIONS)[number], string> = {
+  high: "Yüksek",
+  medium: "Orta",
+  low: "Düşük",
+}
+
+export const TODO_CATEGORY_LABELS: Record<(typeof TODO_CATEGORY_OPTIONS)[number], string> = {
+  work: "İş",
+  personal: "Kişisel",
+  health: "Sağlık",
+  study: "Eğitim",
+  shopping: "Alışveriş",
+  other: "Diğer",
+}
+
 export const MOTIVATIONAL_QUOTES = [
   "Başarı, küçük çabaların günlük tekrarıdır. 💪",
   "Her yeni gün, yeni bir başlangıçtır. 🌅",
@@ -30,8 +45,8 @@ export const MOTIVATIONAL_QUOTES = [
 export const CALENDAR_CONFIG = {
   DAYS_BEFORE_TODAY: 7,
   DAYS_AFTER_TODAY: 23,
-  ITEM_WIDTH: 68,
-  SNAP_INTERVAL: 68,
+  ITEM_WIDTH: 48,
+  SNAP_INTERVAL: 52,
 } as const
 
 export const ANIMATION_CONFIG = {

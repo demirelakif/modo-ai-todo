@@ -4,19 +4,17 @@
     "slug": "modo-ai-todo",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icons/logo-small.jpg",
+    "icon": "./assets/icons/logo-small.png",
     "scheme": "modoaitodo",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icons/logo-small.jpg",
+        "foregroundImage": "./assets/icons/logo-small.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true,
       "package": "com.demirelakif.modoaitodo"
     },
     "web": {
@@ -31,7 +29,9 @@
         {
           "icon": "./assets/icons/icon-png.png",
           "defaultChannel": "default",
-          "sounds": ["./assets/sounds/notification1.wav"],
+          "sounds": [
+            "./assets/sounds/notification1.wav"
+          ],
           "enableBackgroundRemoteNotifications": false
         }
       ],
@@ -44,8 +44,8 @@
         }
       ],
       "expo-font",
-      "expo-notifications",
-      "expo-localization"
+      "expo-localization",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true

@@ -29,6 +29,7 @@ interface GoalStore {
   updateGoal: (id: string, updates: Partial<Goal>) => Promise<void>;
   deleteGoal: (id: string) => Promise<void>;
   toggleGoal: (id: string) => Promise<void>;
+  replaceGoals: (goals: Goal[]) => Promise<void>;
   updateGoalProgress: (
     goalId: string,
     completedTodos: number,
@@ -63,22 +64,60 @@ const loadGoals = async (): Promise<Goal[]> => {
   try {
     const goalsJson = await AsyncStorage.getItem(GOALS_KEY);
     if (goalsJson) {
-      const goals = JSON.parse(goalsJson);
-      return goals.map((goal: any) => ({
-        ...goal,
-        createdAt: new Date(goal.createdAt),
-        dueDate: goal.dueDate ? new Date(goal.dueDate) : undefined,
-        milestones: goal.milestones?.map((m: any) => ({
-          ...m,
-          achievedAt: m.achievedAt ? new Date(m.achievedAt) : undefined,
-        })),
-      }));
+      return normalizeGoalsPayload(JSON.parse(goalsJson));
     }
     return [];
   } catch (error) {
     console.error("Error loading goals:", error);
     return [];
   }
+};
+
+export const normalizeGoalsPayload = (value: unknown): Goal[] => {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter(
+      (goal): goal is Record<string, unknown> =>
+        Boolean(goal) && typeof goal === "object" && "id" in goal
+    )
+    .map((goal) => ({
+      id: String(goal.id),
+      title: String(goal.title ?? "İsimsiz hedef"),
+      description:
+        typeof goal.description === "string" ? goal.description : undefined,
+      motivation: String(goal.motivation ?? ""),
+      dueDate: goal.dueDate ? new Date(String(goal.dueDate)) : undefined,
+      completed: Boolean(goal.completed),
+      createdAt: new Date(String(goal.createdAt ?? new Date().toISOString())),
+      parentGoalId:
+        typeof goal.parentGoalId === "string" ? goal.parentGoalId : undefined,
+      progress: Math.max(0, Math.min(100, Number(goal.progress ?? 0))),
+      reminderEnabled: Boolean(goal.reminderEnabled),
+      reminderTime:
+        typeof goal.reminderTime === "string" ? goal.reminderTime : undefined,
+      color: typeof goal.color === "string" ? goal.color : undefined,
+      category: String(goal.category ?? "personal"),
+      milestones: Array.isArray(goal.milestones)
+        ? goal.milestones.map((milestone) => {
+            const item = milestone as Record<string, unknown>;
+            return {
+              percentage: Number(item.percentage ?? 100),
+              title: String(item.title ?? "Hedef"),
+              description: String(item.description ?? ""),
+              icon: String(item.icon ?? "trophy"),
+              achieved: Boolean(item.achieved),
+              achievedAt: item.achievedAt
+                ? new Date(String(item.achievedAt))
+                : undefined,
+            };
+          })
+        : [],
+      totalTodos: Number(goal.totalTodos ?? 0),
+      completedTodos: Number(goal.completedTodos ?? 0),
+      restDays: Array.isArray(goal.restDays)
+        ? goal.restDays.map(Number).filter((day) => day >= 0 && day <= 6)
+        : [],
+    }));
 };
 
 const saveAchievements = async (achievements: Achievement[]): Promise<void> => {
@@ -138,8 +177,6 @@ export const useGoalStore = create<GoalStore>()(
       await saveGoals(newGoals);
       posthog.capture("goal_added", {
         goal_id: goal.id,
-        title: goal.title,
-        motivation: goal.motivation,
         dueDate: goal.dueDate?.toISOString() ?? "",
         category: goal.category,
         total_todos: goal.totalTodos ?? 0,
@@ -165,7 +202,6 @@ export const useGoalStore = create<GoalStore>()(
       if (updatedGoal) {
         posthog.capture("goal_updated", {
           goal_id: updatedGoal.id,
-          title: updatedGoal.title,
           completed: updatedGoal.completed,
           progress: updatedGoal.progress,
           updates: Object.keys(updates),
@@ -193,7 +229,6 @@ export const useGoalStore = create<GoalStore>()(
       if (goalToDelete) {
         posthog.capture("goal_deleted", {
           goal_id: goalToDelete.id,
-          title: goalToDelete.title,
         });
       }
     },
@@ -214,12 +249,18 @@ export const useGoalStore = create<GoalStore>()(
       await saveGoals(updatedGoals);
       const toggledGoal = updatedGoals.find((g) => g.id === id);
       if (toggledGoal) {
+        await cancelGoalNotifications(toggledGoal.id);
+        if (!toggledGoal.completed) await scheduleGoalNotification(toggledGoal);
         posthog.capture("goal_toggled", {
           goal_id: toggledGoal.id,
-          title: toggledGoal.title,
           completed: toggledGoal.completed,
         });
       }
+    },
+
+    replaceGoals: async (goals) => {
+      set({ goals, initialized: true });
+      await saveGoals(goals);
     },
 
     updateGoalProgress: async (
@@ -297,8 +338,6 @@ export const useGoalStore = create<GoalStore>()(
           posthog.capture("milestone_achieved", {
             goal_id: goalId,
             milestone_percentage: milestone.percentage,
-            milestone_title: milestone.title,
-            goal_title: goal.title,
           });
 
           set({ goals: updatedGoals });

@@ -139,7 +139,6 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: FONT_SIZES.xl,
-    fontFamily: "lato-regular",
     fontWeight: "600",
     color: Colors.textPrimary,
   },
@@ -149,12 +148,10 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: FONT_SIZES.md,
-    fontFamily: "lato-regular",
     color: Colors.textSecondary,
   },
   motivationalText: {
     fontSize: FONT_SIZES.md,
-    fontFamily: "lato-regular",
     color: Colors.textSecondary,
     marginBottom: SPACING.xl,
     fontStyle: "italic",
@@ -170,13 +167,11 @@ const styles = StyleSheet.create({
   },
   statNumber: {
     fontSize: FONT_SIZES.xxxl,
-    fontFamily: "lato-regular",
     fontWeight: "bold",
     color: Colors.textPrimary,
   },
   statLabel: {
     fontSize: FONT_SIZES.sm,
-    fontFamily: "lato-regular",
     color: Colors.textSecondary,
     marginTop: SPACING.xs,
   },
@@ -198,7 +193,6 @@ const styles = StyleSheet.create({
   },
   progressText: {
     fontSize: FONT_SIZES.sm,
-    fontFamily: "lato-regular",
     color: Colors.textSecondary,
     fontWeight: "500",
   },

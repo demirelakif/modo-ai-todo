@@ -4,23 +4,21 @@ import type React from "react";
 
 import { BORDER_RADIUS, FONT_SIZES, SPACING } from "@/constants/AppConstants";
 import { Colors } from "@/constants/Colors";
-import { useKeyboardVisible } from "@/hooks/useKeyboardVisible";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import {
   BottomSheetBackdrop,
   BottomSheetFooter,
   BottomSheetModal,
   BottomSheetScrollView,
-  BottomSheetView,
 } from "@gorhom/bottom-sheet";
 import { forwardRef, useMemo } from "react";
 import {
   ActivityIndicator,
   Keyboard,
+  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
-  TouchableWithoutFeedback,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -28,33 +26,40 @@ interface AddTodoBottomSheetProps {
   addMode: "ai" | "manual";
   onModeChange: (mode: "ai" | "manual") => void;
   loading: boolean;
+  aiAvailable: boolean;
   onSubmit: () => void;
   onClose: () => void;
+  scheduleLabel?: string;
+  manualScheduleEnabled: boolean;
+  manualDate: Date;
+  manualStartMinute: number;
+  onManualScheduleEnabledChange: (enabled: boolean) => void;
+  onManualDateChange: (date: Date) => void;
+  onManualStartMinuteChange: (minute: number) => void;
 }
 
 const AddTodoBottomSheet = forwardRef<
   BottomSheetModal,
   AddTodoBottomSheetProps
->(({ addMode, onModeChange, loading, onSubmit, onClose }, ref) => {
-  const isKeyboardVisible = useKeyboardVisible();
+>(({ addMode, onModeChange, loading, aiAvailable, onSubmit, onClose, scheduleLabel, manualScheduleEnabled, manualDate, manualStartMinute, onManualScheduleEnabledChange, onManualDateChange, onManualStartMinuteChange }, ref) => {
   const insets = useSafeAreaInsets();
 
-  // Fixed snap points - no resizing allowed
   const snapPoints = useMemo(() => {
-    return addMode === "ai" ? ["88%"] : ["95%"];
+    return addMode === "ai" ? ["76%", "94%"] : ["94%"];
   }, [addMode]);
+
+  const handleModeChange = (mode: "ai" | "manual") => {
+    // React Native Web's Keyboard.dismiss can call a removed RNTextInput API.
+    if (Platform.OS !== "web") Keyboard.dismiss();
+    onModeChange(mode);
+  };
 
   const renderFooter = (props: any) => (
     <BottomSheetFooter
       {...props}
-      bottomInset={isKeyboardVisible ? 0 : insets.bottom + SPACING.md}
+      bottomInset={0}
     >
-      <View
-        style={[
-          styles.footerContainer,
-          isKeyboardVisible && styles.keyboardFooterContainer,
-        ]}
-      >
+      <View style={[styles.footerContainer, { paddingBottom: Math.max(SPACING.md, insets.bottom) }]}>
         <TouchableOpacity
           style={styles.cancelButton}
           onPress={onClose}
@@ -110,13 +115,22 @@ const AddTodoBottomSheet = forwardRef<
       footerComponent={renderFooter}
       backdropComponent={renderBackdrop}
       keyboardBehavior="interactive"
+      enableBlurKeyboardOnGesture
       keyboardBlurBehavior="restore"
       android_keyboardInputMode="adjustResize"
+      enablePanDownToClose
+      enableContentPanningGesture
     >
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <BottomSheetView style={styles.container}>
+      <View style={styles.container}>
           <View style={styles.header}>
-            <Text style={styles.title}>Yeni Todo Oluştur</Text>
+            <View style={styles.headerCopy}>
+              <Text style={styles.title}>Yeni görev</Text>
+              <Text style={styles.subtitle}>
+                {addMode === "ai"
+                  ? "Aklındakini yaz, Modo uygulanabilir adımlara dönüştürsün."
+                  : scheduleLabel ?? "Görevi ihtiyacın kadar ayrıntılandır."}
+              </Text>
+            </View>
             <TouchableOpacity onPress={onClose} style={styles.closeButton}>
               <FontAwesome
                 name="times"
@@ -131,7 +145,7 @@ const AddTodoBottomSheet = forwardRef<
                 styles.modeButton,
                 addMode === "ai" && styles.activeModeButton,
               ]}
-              onPress={() => onModeChange("ai")}
+              onPress={() => handleModeChange("ai")}
               activeOpacity={0.8}
             >
               <FontAwesome
@@ -153,7 +167,7 @@ const AddTodoBottomSheet = forwardRef<
                 styles.modeButton,
                 addMode === "manual" && styles.activeModeButton,
               ]}
-              onPress={() => onModeChange("manual")}
+              onPress={() => handleModeChange("manual")}
               activeOpacity={0.8}
             >
               <FontAwesome
@@ -172,30 +186,25 @@ const AddTodoBottomSheet = forwardRef<
             </TouchableOpacity>
           </View>
           <BottomSheetScrollView
-            contentContainerStyle={[
-              styles.scrollContent,
-              isKeyboardVisible && styles.keyboardScrollContent,
-            ]}
+            style={styles.scroll}
+            contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+            nestedScrollEnabled
           >
             <AddTodoForm
               mode={addMode}
-              // Bu props'lar AddTodoForm'a geçirilmediği için kaldırıldı
-              // inputText={inputText}
-              // onInputTextChange={onInputTextChange}
-              // title={title}
-              // onTitleChange={onTitleChange}
-              // description={description}
-              // onDescriptionChange={onDescriptionChange}
-              // priority={priority}
-              // onPriorityChange={onPriorityChange}
-              // category={category}
-              // onCategoryChange={onCategoryChange}
+              aiAvailable={aiAvailable}
+              manualScheduleEnabled={manualScheduleEnabled}
+              manualDate={manualDate}
+              manualStartMinute={manualStartMinute}
+              onManualScheduleEnabledChange={onManualScheduleEnabledChange}
+              onManualDateChange={onManualDateChange}
+              onManualStartMinuteChange={onManualStartMinuteChange}
             />
           </BottomSheetScrollView>
-        </BottomSheetView>
-      </TouchableWithoutFeedback>
+      </View>
     </BottomSheetModal>
   );
 });
@@ -203,7 +212,7 @@ const AddTodoBottomSheet = forwardRef<
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingHorizontal: SPACING.xxl,
+    paddingHorizontal: SPACING.xl,
   },
   bottomSheetBackground: {
     backgroundColor: Colors.surface,
@@ -227,18 +236,30 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: SPACING.xxl,
-    paddingTop: SPACING.md,
+    marginBottom: SPACING.lg,
+    paddingTop: SPACING.sm,
+    gap: SPACING.md,
+  },
+  headerCopy: {
+    flex: 1,
   },
   title: {
-    fontSize: FONT_SIZES.xxxl,
-    fontFamily: "lato-regular",
-    fontWeight: "bold",
+    fontSize: FONT_SIZES.xxl,
+    fontWeight: "800",
     color: Colors.textPrimary,
   },
+  subtitle: {
+    color: Colors.textSecondary,
+    fontSize: FONT_SIZES.sm,
+    lineHeight: 19,
+    marginTop: SPACING.xs,
+  },
   closeButton: {
-    padding: SPACING.xs,
-    borderRadius: BORDER_RADIUS.sm,
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: BORDER_RADIUS.md,
     backgroundColor: Colors.background,
   },
   modeSelector: {
@@ -246,7 +267,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
     borderRadius: BORDER_RADIUS.md,
     padding: SPACING.xs,
-    marginBottom: SPACING.xl,
+    marginBottom: SPACING.lg,
     gap: SPACING.xs,
   },
   modeButton: {
@@ -254,7 +275,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: SPACING.md,
+    minHeight: 42,
     paddingHorizontal: SPACING.lg,
     borderRadius: BORDER_RADIUS.sm,
     gap: SPACING.sm,
@@ -264,21 +285,25 @@ const styles = StyleSheet.create({
   },
   modeButtonText: {
     fontSize: FONT_SIZES.md,
-    fontFamily: "lato-regular",
     fontWeight: "600",
     color: Colors.primary,
   },
   activeModeButtonText: {
     color: Colors.white,
   },
+  scroll: {
+    flex: 1,
+  },
   scrollContent: {
-    paddingBottom: SPACING.huge,
+    flexGrow: 1,
+    paddingBottom: 160,
   },
   footerContainer: {
     flexDirection: "row",
     gap: SPACING.md,
-    paddingHorizontal: SPACING.xxl,
-    paddingVertical: SPACING.lg,
+    paddingHorizontal: SPACING.xl,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.md,
     backgroundColor: Colors.surface,
     borderTopWidth: 1,
     borderTopColor: Colors.surfaceSecondary,
@@ -286,20 +311,20 @@ const styles = StyleSheet.create({
   cancelButton: {
     flex: 1,
     backgroundColor: Colors.surfaceSecondary,
-    paddingVertical: SPACING.lg,
+    minHeight: 48,
     borderRadius: BORDER_RADIUS.md,
     alignItems: "center",
+    justifyContent: "center",
   },
   cancelButtonText: {
     color: Colors.textSecondary,
     fontSize: FONT_SIZES.lg,
-    fontFamily: "lato-regular",
     fontWeight: "600",
   },
   createButton: {
     flex: 2,
     backgroundColor: Colors.primary,
-    paddingVertical: SPACING.lg,
+    minHeight: 48,
     borderRadius: BORDER_RADIUS.md,
     flexDirection: "row",
     alignItems: "center",
@@ -312,19 +337,7 @@ const styles = StyleSheet.create({
   createButtonText: {
     color: Colors.white,
     fontSize: FONT_SIZES.lg,
-    fontFamily: "lato-regular",
     fontWeight: "600",
-  },
-  keyboardFooterContainer: {
-    paddingBottom: SPACING.md,
-    shadowColor: Colors.black,
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 8,
-  },
-  keyboardScrollContent: {
-    paddingBottom: SPACING.xxl, // Reduced padding when keyboard is visible
   },
 });
 

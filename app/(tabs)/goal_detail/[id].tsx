@@ -23,8 +23,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 export default function GoalDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { getGoalById } = useGoalStore();
-  const { getTodosByGoal, toggleTodo, deleteTodo } = useTodoStore();
+  const { getGoalById, initializeGoals } = useGoalStore();
+  const { getTodosByGoal, toggleTodo, deleteTodo, toggleSubtask, initializeTodos, snoozeTodo } = useTodoStore();
 
   const insets = useSafeAreaInsets();
 
@@ -36,12 +36,17 @@ export default function GoalDetailScreen() {
   const allTodos = getTodosByGoal(id!);
 
   useEffect(() => {
+    initializeGoals();
+    initializeTodos();
+  }, [initializeGoals, initializeTodos]);
+
+  useEffect(() => {
     if (!goal) {
       Alert.alert("Hata", "Hedef bulunamadı", [
         { text: "Tamam", onPress: () => router.back() },
       ]);
     }
-  }, [goal]);
+  }, [goal, router]);
 
   if (!goal) {
     return (
@@ -110,6 +115,12 @@ export default function GoalDetailScreen() {
       onToggle={toggleTodo}
       onDelete={deleteTodo}
       onEdit={handleEditTodo}
+      onToggleSubtask={toggleSubtask}
+      onSnooze={(todoId) => {
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        snoozeTodo(todoId, tomorrow);
+      }}
     />
   );
 
@@ -225,7 +236,7 @@ export default function GoalDetailScreen() {
         {nextMilestone && (
           <View style={styles.milestoneContainer}>
             <FontAwesome
-              name={nextMilestone.icon}
+              name="trophy"
               size={16}
               color={Colors.warning}
             />
@@ -293,7 +304,6 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: FONT_SIZES.xl,
-    fontFamily: "lato-regular",
     fontWeight: "600",
     color: Colors.error,
     marginTop: SPACING.lg,
@@ -324,14 +334,12 @@ const styles = StyleSheet.create({
   },
   goalTitle: {
     fontSize: FONT_SIZES.xl,
-    fontFamily: "lato-regular",
     fontWeight: "bold",
     color: Colors.textPrimary,
     marginBottom: SPACING.xs,
   },
   dueDate: {
     fontSize: FONT_SIZES.sm,
-    fontFamily: "lato-regular",
     color: Colors.textSecondary,
   },
   overdueDueDate: {
@@ -354,7 +362,6 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: FONT_SIZES.sm,
-    fontFamily: "lato-regular",
     fontWeight: "600",
     color: Colors.primary,
   },
@@ -373,7 +380,6 @@ const styles = StyleSheet.create({
   motivationText: {
     flex: 1,
     fontSize: FONT_SIZES.sm,
-    fontFamily: "lato-regular",
     color: Colors.primary,
     fontStyle: "italic",
     lineHeight: 18,
@@ -389,13 +395,11 @@ const styles = StyleSheet.create({
   },
   progressLabel: {
     fontSize: FONT_SIZES.md,
-    fontFamily: "lato-regular",
     fontWeight: "600",
     color: Colors.textPrimary,
   },
   progressPercentage: {
     fontSize: FONT_SIZES.lg,
-    fontFamily: "lato-regular",
     fontWeight: "bold",
     color: Colors.primary,
   },
@@ -416,7 +420,6 @@ const styles = StyleSheet.create({
   },
   progressStatsText: {
     fontSize: FONT_SIZES.sm,
-    fontFamily: "lato-regular",
     color: Colors.textSecondary,
   },
   milestoneContainer: {
@@ -432,14 +435,12 @@ const styles = StyleSheet.create({
   },
   milestoneTitle: {
     fontSize: FONT_SIZES.sm,
-    fontFamily: "lato-regular",
     fontWeight: "600",
     color: Colors.primary,
     marginBottom: SPACING.xs,
   },
   milestoneDescription: {
     fontSize: FONT_SIZES.xs,
-    fontFamily: "lato-regular",
     color: Colors.primary,
   },
   filterContainer: {
@@ -467,7 +468,6 @@ const styles = StyleSheet.create({
   },
   filterButtonText: {
     fontSize: FONT_SIZES.sm,
-    fontFamily: "lato-regular",
     fontWeight: "500",
     color: Colors.textSecondary,
   },
@@ -487,7 +487,6 @@ const styles = StyleSheet.create({
   },
   filterBadgeText: {
     fontSize: FONT_SIZES.xs,
-    fontFamily: "lato-regular",
     fontWeight: "600",
     color: Colors.textSecondary,
   },
@@ -511,7 +510,6 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: FONT_SIZES.xl,
-    fontFamily: "lato-regular",
     fontWeight: "600",
     color: Colors.textPrimary,
     marginTop: SPACING.lg,
@@ -520,7 +518,6 @@ const styles = StyleSheet.create({
   },
   emptySubText: {
     fontSize: FONT_SIZES.md,
-    fontFamily: "lato-regular",
     color: Colors.textSecondary,
     textAlign: "center",
   },

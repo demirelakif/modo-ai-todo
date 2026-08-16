@@ -67,6 +67,21 @@ test("planner places inbox tasks in a valid free slot", () => {
   assert.equal(result.unscheduledTodoIds.length, 0)
 })
 
+test("planner never places a new task earlier than the current time", () => {
+  const now = new Date(2026, 7, 17, 17, 7)
+  const result = createPlanProposal({
+    todos: [todo({ durationMinutes: 30 })],
+    schedule,
+    startDate: now,
+    days: 1,
+    now,
+  })
+
+  assert.equal(result.changes.length, 1)
+  assert.equal(result.changes[0].to.getHours(), 17)
+  assert.equal(result.changes[0].to.getMinutes(), 15)
+})
+
 test("locked tasks are never moved by replanning", () => {
   const result = createPlanProposal({
     todos: [todo({ locked: true, planningStatus: "missed" })],

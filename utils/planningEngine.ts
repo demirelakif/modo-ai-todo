@@ -179,13 +179,14 @@ export const createPlanProposal = ({
   schedule,
   startDate = new Date(),
   days = 7,
+  now = new Date(),
 }: {
   todos: Todo[]
   schedule: ScheduleData
   startDate?: Date
   days?: number
+  now?: Date
 }): { changes: PlanChange[]; unscheduledTodoIds: string[] } => {
-  const now = new Date()
   const candidates = todos
     .filter((todo) => {
       const start = getTodoScheduledStart(todo)
@@ -239,7 +240,13 @@ export const createPlanProposal = ({
       const cap = planCapacityMinutes * INTENSITY_RATIOS[schedule.preferences.intensity]
       if ((plannedMinutes.get(key) ?? 0) + duration > cap) continue
 
-      const slots = getFreeSlots(date, schedule, simulated, todo.id)
+      const earliestStartMinute = isSameLocalDay(date, now)
+        ? Math.ceil(minuteOfDay(now) / 15) * 15
+        : 0
+      const slots = getFreeSlots(date, schedule, simulated, todo.id).map((slot) => ({
+        ...slot,
+        startMinute: Math.max(slot.startMinute, earliestStartMinute),
+      }))
       const slot = slots.find((item) => item.endMinute - item.startMinute >= duration)
       if (!slot) continue
       const start = dateAtMinute(date, slot.startMinute)

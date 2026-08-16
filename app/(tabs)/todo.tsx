@@ -103,6 +103,9 @@ export default function TodoScreen() {
   const [manualScheduleEnabled, setManualScheduleEnabled] = useState(false);
   const [manualDate, setManualDate] = useState(new Date());
   const [manualStartMinute, setManualStartMinute] = useState(9 * 60);
+  const [focusedTodoId, setFocusedTodoId] = useState<string>();
+  const [focusEndsAt, setFocusEndsAt] = useState<number>();
+  const [focusNow, setFocusNow] = useState(Date.now());
 
   // Bottom Sheet refs
   const addBottomSheetRef = useRef<BottomSheetModal>(null);
@@ -112,6 +115,12 @@ export default function TodoScreen() {
   useEffect(() => {
     initializeTodos();
   }, [initializeTodos]);
+
+  useEffect(() => {
+    if (!focusEndsAt) return;
+    const timer = setInterval(() => setFocusNow(Date.now()), 1_000);
+    return () => clearInterval(timer);
+  }, [focusEndsAt]);
 
   const handleOpenAddSheet = useCallback(() => {
     setDraftStartMinute(undefined);
@@ -451,6 +460,31 @@ export default function TodoScreen() {
   });
   const pendingCount = timelineTodos.filter((todo) => !todo.completed).length;
   const completedCount = timelineTodos.length - pendingCount;
+  const nextTodo = [...timelineTodos]
+    .filter((todo) => !todo.completed)
+    .sort(
+      (left, right) =>
+        (getTodoScheduledStart(left)?.getTime() ?? Number.MAX_SAFE_INTEGER) -
+        (getTodoScheduledStart(right)?.getTime() ?? Number.MAX_SAFE_INTEGER)
+    )[0];
+  const nextTodoStart = nextTodo ? getTodoScheduledStart(nextTodo) : undefined;
+  const nextTodoDuration = nextTodo
+    ? nextTodo.remainingMinutes ?? nextTodo.durationMinutes ?? 30
+    : 0;
+  const nextTodoEnd = nextTodoStart
+    ? new Date(nextTodoStart.getTime() + nextTodoDuration * 60_000)
+    : undefined;
+  const nextTodoIsFocused = nextTodo?.id === focusedTodoId;
+  const focusRemainingSeconds = focusEndsAt
+    ? Math.max(0, Math.ceil((focusEndsAt - focusNow) / 1_000))
+    : 0;
+  const formatFocusCountdown = (seconds: number) => {
+    const minutes = Math.floor(seconds / 60);
+    const rest = seconds % 60;
+    return `${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}`;
+  };
+  const formatFocusTime = (date: Date) =>
+    date.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
   const overdueCount = todos.filter(
     (todo) => {
       const start = getTodoScheduledStart(todo);
@@ -648,6 +682,50 @@ export default function TodoScreen() {
               <Text style={styles.checkInAction}>Kısaca yaz</Text>
             </TouchableOpacity>
           )}
+        {nextTodo && nextTodoStart && nextTodoEnd && (
+          <View style={styles.nextTodoCard}>
+            <View style={[styles.nextTodoIcon, nextTodoIsFocused && styles.focusedTodoIcon]}>
+              <FontAwesome name={nextTodoIsFocused ? "hourglass-half" : "play"} size={14} color={Colors.white} />
+            </View>
+            <TouchableOpacity
+              style={styles.nextTodoCopy}
+              onPress={() => handleOpenEditSheet(nextTodo)}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel={`${nextTodo.title} görev ayrıntılarını aç`}
+            >
+              <Text style={styles.nextTodoEyebrow}>{nextTodoIsFocused ? "ODAKTA" : "SIRADAKİ GÖREV"}</Text>
+              <Text style={styles.nextTodoTitle} numberOfLines={1}>
+                {nextTodoIsFocused ? "Şu anda: " : `Şimdi: ${nextTodoDuration} dk `}{nextTodo.title}
+              </Text>
+              <Text style={styles.nextTodoMeta} numberOfLines={1}>
+                {nextTodoIsFocused
+                  ? `${formatFocusCountdown(focusRemainingSeconds)} kaldı`
+                  : `${nextTodo.goalId ? `Hedef: ${goalTitles.get(nextTodo.goalId) ?? "Hedef"}` : "Bağımsız görev"} · ${formatFocusTime(nextTodoStart)}–${formatFocusTime(nextTodoEnd)}`}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.focusAction, nextTodoIsFocused && styles.completeFocusAction]}
+              onPress={() => {
+                if (nextTodoIsFocused) {
+                  setFocusedTodoId(undefined);
+                  setFocusEndsAt(undefined);
+                  void toggleTodo(nextTodo.id);
+                  return;
+                }
+                const now = Date.now();
+                setFocusNow(now);
+                setFocusedTodoId(nextTodo.id);
+                setFocusEndsAt(now + nextTodoDuration * 60_000);
+              }}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={nextTodoIsFocused ? "Görevi tamamla" : "Göreve başla"}
+            >
+              <Text style={styles.focusActionText}>{nextTodoIsFocused ? "Tamamla" : "Başla"}</Text>
+            </TouchableOpacity>
+          </View>
+        )}
         <View style={styles.focusSummary}>
           <View style={styles.focusCopy}>
             <Text style={styles.focusTitle}>
@@ -989,6 +1067,65 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md,
     borderWidth: 1,
     borderColor: Colors.border,
+  },
+  nextTodoCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.md,
+    backgroundColor: Colors.primaryLight,
+    borderRadius: BORDER_RADIUS.lg,
+    padding: SPACING.md,
+    marginBottom: SPACING.md,
+    borderWidth: 1,
+    borderColor: "#D5E8FB",
+  },
+  nextTodoIcon: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 17,
+    backgroundColor: Colors.primary,
+    paddingLeft: 2,
+  },
+  focusedTodoIcon: {
+    backgroundColor: Colors.warning,
+  },
+  focusAction: {
+    minHeight: 36,
+    justifyContent: "center",
+    paddingHorizontal: SPACING.md,
+    borderRadius: BORDER_RADIUS.md,
+    backgroundColor: Colors.primary,
+  },
+  completeFocusAction: {
+    backgroundColor: Colors.success,
+  },
+  focusActionText: {
+    color: Colors.white,
+    fontSize: FONT_SIZES.xs,
+    fontWeight: "800",
+  },
+  nextTodoCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  nextTodoEyebrow: {
+    color: Colors.primary,
+    fontSize: FONT_SIZES.xs,
+    fontWeight: "800",
+    letterSpacing: 0.7,
+    marginBottom: 3,
+  },
+  nextTodoTitle: {
+    color: Colors.textPrimary,
+    fontSize: FONT_SIZES.md,
+    fontWeight: "800",
+  },
+  nextTodoMeta: {
+    color: Colors.textSecondary,
+    fontSize: FONT_SIZES.xs,
+    marginTop: 4,
   },
   focusCopy: {
     flex: 1,
